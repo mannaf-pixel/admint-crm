@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Admint CRM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#4f46e5;--accent-light:#ede9fe;--accent-dark:#3730a3;
+  --success:#059669;--success-light:#d1fae5;
+  --warning:#d97706;--warning-light:#fef3c7;
+  --danger:#dc2626;--danger-light:#fee2e2;
+  --g0:#f9fafb;--g1:#f3f4f6;--g2:#e5e7eb;--g3:#d1d5db;
+  --g4:#9ca3af;--g5:#6b7280;--g6:#4b5563;--g7:#374151;
+  --g8:#1f2937;--g9:#111827;
+  --sw:240px;--r:8px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--g0);color:var(--g8);font-size:14px;line-height:1.5}
+
+/* ---- LOGIN ---- */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--g0)}
+.login-card{background:#fff;border:1px solid var(--g2);border-radius:16px;padding:40px 36px;width:100%;max-width:400px;box-shadow:0 4px 24px rgba(0,0,0,0.06)}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-brand{font-size:22px;font-weight:700;color:#1a1a2e;letter-spacing:-0.5px}
+.login-sub{font-size:11px;color:var(--g4);margin-top:2px;letter-spacing:1px;text-transform:uppercase}
+.login-title{font-size:17px;font-weight:600;margin-bottom:4px;color:var(--g9)}
+.login-desc{font-size:13px;color:var(--g5);margin-bottom:22px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:12px;font-weight:500;color:var(--g6);margin-bottom:5px}
+.fg input{width:100%;padding:10px 12px;border:1px solid var(--g2);border-radius:var(--r);font-size:14px;color:var(--g8);outline:none;transition:border 0.15s}
+.fg input:focus{border-color:var(--accent)}
+.btn-primary{width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-size:14px;font-weight:500;cursor:pointer;transition:background 0.15s}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-primary:disabled{background:var(--g3);cursor:not-allowed}
+.err-box{background:var(--danger-light);color:var(--danger);font-size:12px;padding:10px 12px;border-radius:var(--r);margin-bottom:14px;display:none}
+
+/* ---- APP SHELL ---- */
+.app{display:none;min-height:100vh}
+.sidebar{width:var(--sw);background:#fff;border-right:1px solid var(--g2);position:fixed;top:0;left:0;height:100vh;z-index:100;display:flex;flex-direction:column;transition:transform 0.25s}
+.logo-area{padding:18px 16px 14px;border-bottom:1px solid var(--g1);display:flex;align-items:center;justify-content:space-between}
+.logo-brand{font-size:15px;font-weight:700;color:#1a1a2e;letter-spacing:-0.3px}
+.logo-tag{font-size:9px;color:var(--g4);letter-spacing:0.8px;text-transform:uppercase;margin-top:1px}
+.client-switcher{margin:10px 10px 0;border-radius:var(--r);border:1px solid var(--g2);overflow:hidden}
+.cs-header{padding:8px 12px;background:var(--accent-light);display:flex;align-items:center;gap:8px}
+.cs-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.cs-name{font-size:12px;font-weight:500;color:var(--accent-dark);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-role{font-size:10px;color:var(--accent);background:#fff;padding:1px 6px;border-radius:10px}
+.client-list{display:none;border-top:1px solid var(--g2)}
+.client-list.open{display:block}
+.cl-item{padding:8px 12px;font-size:12px;color:var(--g6);cursor:pointer;border-bottom:1px solid var(--g1);display:flex;align-items:center;gap:6px}
+.cl-item:hover{background:var(--g0)}
+.cl-item.active{color:var(--accent);font-weight:500}
+.cl-item:last-child{border-bottom:none}
+.nav{padding:10px 8px;flex:1;overflow-y:auto}
+.nav-label{font-size:10px;color:var(--g4);letter-spacing:0.7px;text-transform:uppercase;padding:0 8px;margin:10px 0 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r);cursor:pointer;font-size:13px;color:var(--g5);transition:all 0.15s;margin-bottom:1px;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--g1);color:var(--g8)}
+.nav-item.active{background:var(--accent-light);color:var(--accent-dark);font-weight:500}
+.nav-icon{width:16px;height:16px;flex-shrink:0}
+.nav-badge{margin-left:auto;font-size:10px;background:var(--danger);color:#fff;border-radius:10px;padding:1px 6px;min-width:18px;text-align:center}
+.sidebar-footer{padding:10px 8px;border-top:1px solid var(--g1)}
+.user-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r)}
+.user-av{width:30px;height:30px;border-radius:50%;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--accent-dark);flex-shrink:0}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:12px;font-weight:500;color:var(--g7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:10px;color:var(--g4);text-transform:capitalize}
+.logout-btn{padding:4px 8px;font-size:11px;color:var(--g4);border:1px solid var(--g2);border-radius:var(--r);cursor:pointer;background:#fff;white-space:nowrap}
+.logout-btn:hover{color:var(--danger);border-color:var(--danger)}
+
+/* ---- MAIN ---- */
+.main{margin-left:var(--sw);flex:1;min-height:100vh}
+.topbar{padding:0 20px;height:52px;background:#fff;border-bottom:1px solid var(--g2);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.menu-toggle{display:none;border:none;background:none;cursor:pointer;padding:4px;color:var(--g5)}
+.page-title{font-size:15px;font-weight:600;color:var(--g9)}
+.topbar-right{display:flex;gap:8px;align-items:center}
+.btn-outline{padding:7px 14px;border:1px solid var(--g2);border-radius:var(--r);font-size:13px;color:var(--g6);cursor:pointer;background:#fff;transition:all 0.15s;white-space:nowrap}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-accent{padding:7px 14px;border:none;border-radius:var(--r);font-size:13px;color:#fff;background:var(--accent);cursor:pointer;font-weight:500;transition:background 0.15s;white-space:nowrap}
+.btn-accent:hover{background:var(--accent-dark)}
+.content{padding:18px 20px}
+
+/* ---- METRICS ---- */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.metric-card{background:#fff;border:1px solid var(--g2);border-radius:12px;padding:16px}
+.metric-label{font-size:11px;color:var(--g4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px}
+.metric-val{font-size:26px;font-weight:700;color:var(--g9);line-height:1}
+.metric-sub{font-size:11px;color:var(--g4);margin-top:5px}
+.metric-sub.up{color:var(--success)}
+.metric-sub.warn{color:var(--warning)}
+.metric-sub.dn{color:var(--danger)}
+
+/* ---- PIPELINE ---- */
+.pipeline-wrap{margin-bottom:16px}
+.section-label{font-size:11px;color:var(--g4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;font-weight:500}
+.pipeline-stages{display:flex;gap:6px}
+.stage-pill{flex:1;text-align:center;padding:10px 4px;border-radius:var(--r);cursor:pointer;transition:opacity 0.15s;min-width:0}
+.stage-pill:hover{opacity:0.85}
+.stage-pill .snum{font-size:20px;font-weight:700;line-height:1}
+.stage-pill .slabel{font-size:10px;margin-top:3px;opacity:0.8}
+.s-new{background:#dbeafe;color:#1d4ed8}
+.s-contacted{background:#d1fae5;color:#065f46}
+.s-interested{background:#fef3c7;color:#92400e}
+.s-sample{background:#ede9fe;color:#4c1d95}
+.s-negotiation{background:#fce7f3;color:#831843}
+.s-won{background:#d1fae5;color:#064e3b}
+.s-lost{background:#fee2e2;color:#7f1d1d}
+
+/* ---- TWO COL ---- */
+.two-col{display:grid;grid-template-columns:1fr 300px;gap:14px}
+.card{background:#fff;border:1px solid var(--g2);border-radius:12px;padding:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:13px;font-weight:600;color:var(--g8)}
+
+/* ---- LEADS TABLE ---- */
+.leads-filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.search-box{flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--g2);border-radius:var(--r);font-size:13px;color:var(--g8);outline:none}
+.search-box:focus{border-color:var(--accent)}
+.filter-sel{padding:8px 10px;border:1px solid var(--g2);border-radius:var(--r);font-size:12px;color:var(--g6);background:#fff;outline:none;cursor:pointer}
+.tbl-wrap{background:#fff;border:1px solid var(--g2);border-radius:12px;overflow:hidden}
+.leads-table{width:100%;border-collapse:collapse}
+.leads-table th{text-align:left;font-size:11px;font-weight:500;color:var(--g4);text-transform:uppercase;letter-spacing:0.4px;padding:10px 14px;border-bottom:1px solid var(--g2);white-space:nowrap}
+.leads-table td{padding:11px 14px;border-bottom:1px solid var(--g1);vertical-align:middle}
+.leads-table tr:last-child td{border-bottom:none}
+.leads-table tbody tr:hover td{background:var(--g0);cursor:pointer}
+.lead-cell{display:flex;align-items:center;gap:10px}
+.lead-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.lead-nm{font-size:13px;font-weight:500;color:var(--g8)}
+.lead-biz{font-size:11px;color:var(--g4)}
+.stage-badge{display:inline-block;font-size:10px;padding:3px 8px;border-radius:20px;font-weight:500;white-space:nowrap}
+.tag{font-size:11px;color:var(--g5)}
+
+/* ---- DRAWER ---- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:200;display:none}
+.drawer{position:fixed;right:0;top:0;height:100vh;width:500px;background:#fff;border-left:1px solid var(--g2);z-index:201;display:none;flex-direction:column;overflow:hidden}
+.drawer-hd{padding:16px 18px;border-bottom:1px solid var(--g1);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;flex-shrink:0}
+.drawer-name{font-size:15px;font-weight:600;color:var(--g9)}
+.close-btn{width:28px;height:28px;border:none;background:var(--g1);border-radius:var(--r);cursor:pointer;font-size:16px;color:var(--g5);display:flex;align-items:center;justify-content:center}
+.close-btn:hover{background:var(--g2)}
+.drawer-body{padding:18px;flex:1;overflow-y:auto}
+.dsec{margin-bottom:18px}
+.dsec-title{font-size:10px;font-weight:600;color:var(--g4);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--g1)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.info-item label{font-size:11px;color:var(--g4);display:block;margin-bottom:2px}
+.info-item span{font-size:13px;color:var(--g8);font-weight:500}
+.stage-sel{width:100%;padding:9px 12px;border:1px solid var(--g2);border-radius:var(--r);font-size:13px;color:var(--g8);background:#fff;cursor:pointer;outline:none}
+.stage-sel:focus{border-color:var(--accent)}
+.note-box{width:100%;padding:10px 12px;border:1px solid var(--g2);border-radius:var(--r);font-size:13px;resize:vertical;min-height:70px;outline:none;font-family:inherit;color:var(--g8)}
+.note-box:focus{border-color:var(--accent)}
+.action-row{display:flex;gap:8px;flex-wrap:wrap}
+.wa-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;background:#25d366;color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer}
+.wa-btn:hover{background:#20b957}
+.tl-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--g1)}
+.tl-item:last-child{border-bottom:none}
+.tl-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:5px;flex-shrink:0}
+.tl-desc{font-size:13px;color:var(--g7)}
+.tl-time{font-size:11px;color:var(--g4);margin-top:2px}
+
+/* ---- FOLLOW-UPS PAGE ---- */
+.fup-card{background:#fff;border:1px solid var(--g2);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.fup-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.fup-lead{font-size:13px;font-weight:500;color:var(--g8)}
+.fup-note{font-size:12px;color:var(--g5);margin-top:2px}
+.fup-date-col{text-align:right;flex-shrink:0}
+.fup-date{font-size:12px;color:var(--g5)}
+.fup-status{font-size:10px;margin-top:2px}
+.fup-done-btn{padding:6px 12px;border:1px solid var(--g2);border-radius:var(--r);font-size:12px;color:var(--g6);cursor:pointer;background:#fff;white-space:nowrap}
+.fup-done-btn:hover{background:var(--success-light);color:var(--success);border-color:var(--success)}
+
+/* ---- PAYMENTS ---- */
+.pay-card{background:#fff;border:1px solid var(--g2);border-radius:var(--r);padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.pay-lead{font-size:13px;font-weight:500;color:var(--g8)}
+.pay-meta{font-size:11px;color:var(--g4);margin-top:2px}
+.pay-amt{font-size:16px;font-weight:700;color:var(--success)}
+
+/* ---- SUPER ADMIN PANEL ---- */
+.client-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.client-card{background:#fff;border:1px solid var(--g2);border-radius:12px;padding:18px}
+.cc-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.cc-av{width:40px;height:40px;border-radius:10px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--accent-dark)}
+.cc-name{font-size:14px;font-weight:600;color:var(--g9)}
+.cc-biz{font-size:12px;color:var(--g4)}
+.cc-stats{display:flex;gap:16px;padding-top:12px;border-top:1px solid var(--g1)}
+.cc-stat .val{font-size:18px;font-weight:700;color:var(--g9)}
+.cc-stat .lbl{font-size:11px;color:var(--g4)}
+.cc-actions{display:flex;gap:8px;margin-top:12px}
+.btn-sm{padding:5px 12px;font-size:12px;border:1px solid var(--g2);border-radius:var(--r);cursor:pointer;background:#fff;color:var(--g6)}
+.btn-sm:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ---- MODALS ---- */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:300;display:none;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:16px;padding:26px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:600;color:var(--g9);margin-bottom:18px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ff{margin-bottom:13px}
+.ff label{display:block;font-size:12px;font-weight:500;color:var(--g6);margin-bottom:5px}
+.ff input,.ff select,.ff textarea{width:100%;padding:9px 12px;border:1px solid var(--g2);border-radius:var(--r);font-size:13px;color:var(--g8);outline:none;font-family:inherit;background:#fff}
+.ff input:focus,.ff select:focus,.ff textarea:focus{border-color:var(--accent)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+
+/* ---- EMPTY / LOADING ---- */
+.empty{text-align:center;padding:50px 20px}
+.empty-icon{width:40px;height:40px;border:2px solid var(--g2);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:var(--g3)}
+.empty p{font-size:13px;color:var(--g4)}
+.loading{text-align:center;padding:40px;color:var(--g4);font-size:13px}
+
+/* ---- TOAST ---- */
+.toast{position:fixed;bottom:20px;right:20px;padding:11px 18px;border-radius:var(--r);font-size:13px;font-weight:500;z-index:999;display:none}
+.toast.success{background:var(--g9);color:#fff}
+.toast.error{background:var(--danger);color:#fff}
+
+/* ---- AVATAR COLORS ---- */
+.av-a{background:#dbeafe;color:#1d4ed8}
+.av-b{background:#d1fae5;color:#065f46}
+.av-c{background:#fef3c7;color:#92400e}
+.av-d{background:#ede9fe;color:#4c1d95}
+.av-e{background:#fce7f3;color:#831843}
+
+/* ---- MOBILE ---- */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .menu-toggle{display:flex;align-items:center;justify-content:center}
+  .metrics-grid{grid-template-columns:1fr 1fr}
+  .two-col{grid-template-columns:1fr}
+  .pipeline-stages{flex-wrap:wrap}
+  .stage-pill{min-width:calc(33% - 6px)}
+  .drawer{width:100%;left:0;right:0}
+  .form-row{grid-template-columns:1fr}
+  .leads-table th:nth-child(3),.leads-table td:nth-child(3),
+  .leads-table th:nth-child(4),.leads-table td:nth-child(4){display:none}
+  .content{padding:14px}
+  .topbar{padding:0 14px}
+  .modal{margin:0;border-radius:12px}
+}
+@media(max-width:480px){
+  .metrics-grid{grid-template-columns:1fr 1fr}
+  .metric-val{font-size:20px}
+  .leads-filters{flex-direction:column}
+  .search-box{min-width:100%}
+}
+
+/* ===== V3 FEATURE CSS ===== */
+.score-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.score-hot{background:#fee2e2;color:#b91c1c}
+.score-warm{background:#fef3c7;color:#92400e}
+.score-cold{background:#dbeafe;color:#1e40af}
+.score-bar-outer{background:var(--g1);border-radius:4px;height:6px;overflow:hidden;margin-top:6px}
+.score-bar-inner{height:100%;border-radius:4px;transition:width .4s}
+#bulkBar{display:none;background:var(--g9);color:#fff;padding:10px 16px;border-radius:10px;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;flex-wrap:wrap}
+#bulkBar.show{display:flex}
+.bulk-btn{padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:12px;cursor:pointer}
+.bulk-btn:hover{background:rgba(255,255,255,.2)}
+.bulk-btn.danger{background:rgba(220,38,38,.3);border-color:rgba(220,38,38,.6)}
+.dup-alert{background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px 12px;font-size:12px;color:#92400e;margin-bottom:10px;display:none}
+.wa-tmpl-wrap{margin-top:10px;padding:12px;background:var(--g0);border-radius:8px;border:1px solid var(--g2);display:none}
+.wa-tmpl-title{font-size:11px;color:var(--g5);margin-bottom:8px;font-weight:500}
+.wa-tmpl-btn{padding:5px 10px;border:1px solid #25d366;border-radius:6px;background:#fff;color:#059669;font-size:11px;cursor:pointer;margin:2px;font-weight:500}
+.wa-tmpl-btn:hover{background:#d1fae5}
+.lb-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--g1)}
+.lb-row:last-child{border-bottom:none}
+.lb-rank{font-size:16px;width:26px;text-align:center;flex-shrink:0}
+.lb-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.lb-name-wrap{flex:1;min-width:0}
+.lb-nm{font-size:13px;font-weight:500;color:var(--g8)}
+.lb-sub{font-size:11px;color:var(--g4)}
+.lb-stat{font-size:14px;font-weight:700;color:var(--ok)}
+.trend-wrap{display:flex;align-items:flex-end;gap:4px;height:70px;margin-top:10px}
+.trend-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.trend-bar{width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:3px;transition:height .3s;opacity:.85}
+.trend-lbl{font-size:9px;color:var(--g4);text-align:center;line-height:1.2}
+.overdue-banner{background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;margin-bottom:14px;cursor:pointer;transition:background .15s}
+.overdue-banner:hover{background:#fecaca}
+.ob-icon{font-size:20px;flex-shrink:0}
+.ob-txt{flex:1;font-size:13px;font-weight:500;color:#b91c1c}
+.ob-cnt{background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;flex-shrink:0}
+.cf-field-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--g1)}
+.cf-field-row:last-child{border-bottom:none}
+.share-note{background:var(--g0);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--g5);margin-bottom:14px}
+
+
+/* ===== DOCUMENTS FEATURE ===== */
+.doc-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--g1)}
+.doc-item:last-child{border-bottom:none}
+.doc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.doc-icon-pdf{background:#fee2e2;color:#dc2626}
+.doc-icon-img{background:#dbeafe;color:#2563eb}
+.doc-icon-xls{background:#d1fae5;color:#059669}
+.doc-icon-doc{background:#ede9fe;color:#7c3aed}
+.doc-icon-other{background:var(--g1);color:var(--g5)}
+.doc-name{font-size:13px;font-weight:500;color:var(--g8);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-meta{font-size:11px;color:var(--g4);margin-top:2px}
+.doc-actions{display:flex;gap:4px;flex-shrink:0}
+.doc-btn{padding:4px 8px;border:1px solid var(--g2);border-radius:6px;font-size:11px;color:var(--g5);cursor:pointer;background:#fff;text-decoration:none;display:inline-block}
+.doc-btn:hover{border-color:var(--accent);color:var(--accent)}
+.doc-btn.del:hover{border-color:#dc2626;color:#dc2626}
+.doc-upload-area{border:2px dashed var(--g2);border-radius:10px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:10px}
+.doc-upload-area:hover{border-color:var(--accent);background:var(--acl)}
+.doc-upload-area.dragover{border-color:var(--accent);background:var(--acl)}
+.doc-tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:500;margin-right:4px;margin-bottom:4px;cursor:pointer;border:1px solid var(--g2);color:var(--g5);background:#fff}
+.doc-tag.active{background:var(--acl);color:var(--acd);border-color:var(--accent)}
+.upload-progress{background:var(--g1);border-radius:4px;height:4px;overflow:hidden;margin-top:8px;display:none}
+.upload-progress-bar{height:100%;background:var(--accent);border-radius:4px;transition:width .3s;width:0}
+
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-brand">Admint CRM</div>
+      <div class="login-sub">by Admint Studio</div>
+    </div>
+    <div class="login-title">Sign in</div>
+    <div class="login-desc">Enter your credentials to continue</div>
+    <div class="err-box" id="loginErr"></div>
+    <div class="fg"><label>Email</label><input type="email" id="li_email" placeholder="you@company.com"></div>
+    <div class="fg"><label>Password</label><input type="password" id="li_pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn-primary" id="loginBtn" onclick="doLogin()">Sign in</button>
+    <div style="margin-top:16px;padding:12px;background:var(--g0);border-radius:var(--r);font-size:11px;color:var(--g5)">
+      <strong style="color:var(--g7)">Demo logins:</strong><br>
+      Super Admin: abday@admint.in / admint@2024<br>
+      Client Admin: admin@plastrong.com / plastrong@2024<br>
+      Sales: amit@plastrong.com / amit@2024
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="appScreen">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="logo-area">
+      <div><div class="logo-brand">Admint CRM</div><div class="logo-tag">by Admint Studio</div></div>
+      <button class="menu-toggle" onclick="toggleSidebar()" style="display:flex">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- CLIENT SWITCHER (super admin only) -->
+    <div class="client-switcher" id="clientSwitcher">
+      <div class="cs-header" onclick="toggleClientList()" style="cursor:pointer">
+        <div class="cs-dot"></div>
+        <div class="cs-name" id="cs_name">Loading...</div>
+        <div class="cs-role" id="cs_role">—</div>
+      </div>
+      <div class="client-list" id="clientList"></div>
+    </div>
+
+    <div class="nav" id="sideNav"></div>
+
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="user-av" id="sideAv">?</div>
+        <div class="user-info">
+          <div class="user-name" id="sideName">—</div>
+          <div class="user-role" id="sideRole">—</div>
+        </div>
+        <button class="logout-btn" onclick="doLogout()">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="mainArea">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="page-title" id="pageTitle">Dashboard</div>
+      </div>
+      <div class="topbar-right" id="topActions"></div>
+    </div>
+    <div class="content" id="pageContent"><div class="loading">Loading...</div></div>
+  </div>
+</div>
+
+<!-- LEAD DRAWER -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-hd">
+    <div class="drawer-name" id="drawerName">Lead Details</div>
+    <button class="close-btn" onclick="closeDrawer()">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- ADD LEAD MODAL -->
+<div class="modal-overlay" id="addLeadModal">
+  <div class="modal">
+    <div class="modal-title">Add New Lead</div>
+    <div class="form-row">
+      <div class="ff"><label>Full Name *</label><input type="text" id="nl_name" placeholder="Ramesh Kumar"></div>
+      <div class="ff"><label>Phone *</label><input type="tel" id="nl_phone" placeholder="9800000000"></div>
+    </div>
+    <div class="form-row">
+      <div class="ff"><label>Business Name</label><input type="text" id="nl_biz" placeholder="Kumar Fabricators"></div>
+      <div class="ff"><label>Lead Type</label>
+        <select id="nl_type"><option value="fabricator">Fabricator</option><option value="dealer">Dealer</option><option value="retailer">Retailer</option><option value="direct">Direct Customer</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="ff"><label>City</label><input type="text" id="nl_city" placeholder="Patna"></div>
+      <div class="ff"><label>State</label><input type="text" id="nl_state" placeholder="Bihar"></div>
+    </div>
+    <div class="form-row">
+      <div class="ff"><label>Source</label>
+        <select id="nl_src"><option value="manual">Manual</option><option value="meta_ad">Meta Ad</option><option value="whatsapp">WhatsApp</option><option value="referral">Referral</option><option value="walk_in">Walk-in</option><option value="google">Google</option></select>
+      </div>
+      <div class="ff"><label>Deal Value (Rs)</label><input type="number" id="nl_deal" placeholder="50000"></div>
+    </div>
+    <div class="ff"><label>Product Interest</label><input type="text" id="nl_prod" placeholder="Casement Window Profile"></div>
+    <div class="ff"><label>Notes</label><textarea id="nl_notes" rows="2" placeholder="Initial notes..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('addLeadModal')">Cancel</button>
+      <button class="btn-accent" onclick="saveLead()">Add Lead</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOLLOW-UP MODAL -->
+<div class="modal-overlay" id="addFupModal">
+  <div class="modal">
+    <div class="modal-title">Set Follow-up</div>
+    <input type="hidden" id="fup_lid">
+    <div class="ff"><label>Date *</label><input type="date" id="fup_date"></div>
+    <div class="ff"><label>Time</label><input type="time" id="fup_time"></div>
+    <div class="ff"><label>Note / Agenda</label><textarea id="fup_note" rows="2" placeholder="What to discuss..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('addFupModal')">Cancel</button>
+      <button class="btn-accent" onclick="saveFollowup()">Set Follow-up</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOLLOW-UP DONE MODAL -->
+<div class="modal-overlay" id="fupDoneModal">
+  <div class="modal">
+    <div class="modal-title">Follow-up — Completion Details</div>
+    <input type="hidden" id="fd_fid">
+    <input type="hidden" id="fd_lid">
+    <div class="ff"><label>Date *</label><input type="date" id="fd_date"></div>
+    <div class="ff"><label>Outcome *</label>
+      <select id="fd_outcome">
+        <option value="">— Select outcome —</option>
+        <option value="Positive — Moving forward">Positive — Moving forward</option>
+        <option value="Neutral — Need more time">Neutral — Need more time</option>
+        <option value="Requested callback">Requested callback</option>
+        <option value="Not interested">Not interested</option>
+        <option value="No response">No response</option>
+        <option value="Deal closed">Deal closed</option>
+      </select>
+    </div>
+    <div class="ff"><label>What was discussed? *</label><textarea id="fd_disc" rows="3" placeholder="Pricing discussed, sample requested, objection regarding delivery..."></textarea></div>
+    <div class="ff"><label>Next Action</label><input type="text" id="fd_next" placeholder="Send quotation by Friday, schedule site visit..."></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('fupDoneModal')">Cancel</button>
+      <button class="btn-accent" onclick="saveFupDone()">Save and Complete</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="addPayModal">
+  <div class="modal">
+    <div class="modal-title">Record Payment</div>
+    <input type="hidden" id="pay_lid">
+    <div class="ff"><label>Amount (Rs) *</label><input type="number" id="pay_amt" placeholder="50000"></div>
+    <div class="form-row">
+      <div class="ff"><label>Date</label><input type="date" id="pay_date"></div>
+      <div class="ff"><label>Mode</label>
+        <select id="pay_mode"><option value="bank_transfer">Bank Transfer</option><option value="upi">UPI</option><option value="cash">Cash</option><option value="cheque">Cheque</option></select>
+      </div>
+    </div>
+    <div class="ff"><label>Reference No (UTR / Cheque)</label><input type="text" id="pay_ref" placeholder="UTR123456789"></div>
+    <div class="ff"><label>Notes</label><textarea id="pay_notes" rows="2" placeholder="Payment notes..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('addPayModal')">Cancel</button>
+      <button class="btn-accent" onclick="savePayment()">Record Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CLIENT MODAL (super admin) -->
+<div class="modal-overlay" id="addClientModal">
+  <div class="modal">
+    <div class="modal-title">Add New Client</div>
+    <div class="form-row">
+      <div class="ff"><label>Contact Name *</label><input type="text" id="nc_name" placeholder="Rajesh Gupta"></div>
+      <div class="ff"><label>Business Name *</label><input type="text" id="nc_biz" placeholder="ABC uPVC Profiles"></div>
+    </div>
+    <div class="form-row">
+      <div class="ff"><label>Phone</label><input type="tel" id="nc_phone" placeholder="9800000000"></div>
+      <div class="ff"><label>Email</label><input type="email" id="nc_email" placeholder="admin@abc.com"></div>
+    </div>
+    <div class="form-row">
+      <div class="ff"><label>City</label><input type="text" id="nc_city" placeholder="Patna"></div>
+      <div class="ff"><label>State</label><input type="text" id="nc_state" placeholder="Bihar"></div>
+    </div>
+    <div class="ff"><label>Admin Password</label><input type="text" id="nc_pass" placeholder="client@2024"></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('addClientModal')">Cancel</button>
+      <button class="btn-accent" onclick="saveClient()">Add Client</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MEMBER MODAL -->
+<div class="modal-overlay" id="addMemberModal">
+  <div class="modal">
+    <div class="modal-title">Add Team Member</div>
+    <div class="ff"><label>Full Name *</label><input type="text" id="nm_name" placeholder="Rahul Singh"></div>
+    <div class="ff"><label>Email *</label><input type="email" id="nm_email" placeholder="rahul@company.com"></div>
+    <div class="ff"><label>Password *</label><input type="text" id="nm_pass" placeholder="rahul@2024"></div>
+    <div class="ff"><label>Role *</label>
+      <select id="nm_role">
+        <option value="sales">Sales Person</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div style="background:var(--warning-light);border:1px solid var(--warning);border-radius:var(--r);padding:10px 12px;font-size:12px;color:var(--g7);margin-bottom:4px">
+      <strong style="color:var(--warning)">Approval Required:</strong> Request Admint Studio ko jayegi. Approve hone ke baad hi member login kar payega.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('addMemberModal')">Cancel</button>
+      <button class="btn-accent" onclick="saveMember()">Add Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- CAMPAIGN MODAL -->
+<div class="modal-overlay" id="addCampModal">
+  <div class="modal">
+    <div class="modal-title" id="campModalTitle">Add Campaign</div>
+    <input type="hidden" id="camp_id">
+    <div class="ff"><label>Campaign Name *</label><input type="text" id="camp_name" placeholder="Fabricator Lead Gen — Bihar Q1"></div>
+    <div class="form-row">
+      <div class="ff"><label>Platform</label>
+        <select id="camp_platform">
+          <option value="meta">Meta (Facebook/Instagram)</option>
+          <option value="google">Google Ads</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="organic">Organic</option>
+        </select>
+      </div>
+      <div class="ff"><label>Objective</label>
+        <select id="camp_objective">
+          <option value="lead_gen">Lead Generation</option>
+          <option value="awareness">Brand Awareness</option>
+          <option value="traffic">Traffic</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="ff"><label>Start Date</label><input type="date" id="camp_start"></div>
+      <div class="ff"><label>End Date</label><input type="date" id="camp_end"></div>
+    </div>
+    <div class="form-row">
+      <div class="ff"><label>Budget (Rs)</label><input type="number" id="camp_budget" placeholder="15000"></div>
+      <div class="ff"><label>Amount Spent (Rs)</label><input type="number" id="camp_spent" placeholder="12000"></div>
+    </div>
+    <div class="form-row">
+      <div class="ff"><label>Leads Generated</label><input type="number" id="camp_leads" placeholder="45"></div>
+      <div class="ff"><label>Status</label>
+        <select id="camp_active_sel" onchange="document.getElementById('camp_active').checked=this.value==='1'">
+          <option value="1">Active</option>
+          <option value="0">Ended</option>
+        </select>
+        <input type="checkbox" id="camp_active" checked style="display:none">
+      </div>
+    </div>
+    <div class="ff"><label>Notes</label><textarea id="camp_notes" rows="2" placeholder="Campaign details..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('addCampModal')">Cancel</button>
+      <button class="btn-accent" onclick="saveCampaign()">Save Campaign</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="overlay" id="sideOverlay" onclick="closeSidebar()" style="z-index:99;display:none"></div>
+
+<!-- V3: BULK BAR -->
+<div id="bulkBar">
+  <span id="bulkCount">0 selected</span>
+  <button class="bulk-btn" onclick="bulkStage()">Change Stage</button>
+  <button class="bulk-btn" onclick="bulkAssign()">Assign To</button>
+  <button class="bulk-btn danger" onclick="bulkDelete()">Delete</button>
+  <button class="bulk-btn" onclick="clearSel()" style="margin-left:auto">Cancel</button>
+</div>
+
+<!-- V3: BULK STAGE MODAL -->
+<div class="modal-overlay" id="mBulkStage">
+  <div class="modal">
+    <div class="modal-title">Change Stage (Bulk)</div>
+    <div class="ff"><label>New Stage</label>
+      <select id="bNewStage" style="width:100%;padding:9px 12px;border:1px solid var(--g2);border-radius:8px;font-size:14px;color:var(--g8);background:#fff;outline:none">
+        <option value="new">New</option><option value="contacted">Contacted</option>
+        <option value="interested">Interested</option><option value="sample_sent">Sample Sent</option>
+        <option value="negotiation">Negotiation</option><option value="won">Won</option><option value="lost">Lost</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('mBulkStage')">Cancel</button>
+      <button class="btn-accent" onclick="applyBulkStage()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- V3: BULK ASSIGN MODAL -->
+<div class="modal-overlay" id="mBulkAssign">
+  <div class="modal">
+    <div class="modal-title">Assign Leads (Bulk)</div>
+    <div class="ff"><label>Assign To</label>
+      <select id="bAssignUser" style="width:100%;padding:9px 12px;border:1px solid var(--g2);border-radius:8px;font-size:14px;color:var(--g8);background:#fff;outline:none"></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('mBulkAssign')">Cancel</button>
+      <button class="btn-accent" onclick="applyBulkAssign()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- V3: SHARE LEAD MODAL -->
+<div class="modal-overlay" id="mShareLead">
+  <div class="modal">
+    <div class="modal-title">Share Lead</div>
+    <div style="background:var(--g0);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--g5);margin-bottom:14px">Lead share karne ke baad selected salesperson ko bhi dikhai dega.</div>
+    <input type="hidden" id="shareLeadId">
+    <div class="ff"><label>Share With</label>
+      <select id="shareWithUser" style="width:100%;padding:9px 12px;border:1px solid var(--g2);border-radius:8px;font-size:14px;color:var(--g8);background:#fff;outline:none"></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal('mShareLead')">Cancel</button>
+      <button class="btn-accent" onclick="doShareLead()">Share Lead</button>
+    </div>
+  </div>
+</div>
+
+<!-- V3: CUSTOM FIELDS MANAGER MODAL -->
+<div class="modal-overlay" id="mCfMgr">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-title">Custom Fields</div>
+    <div id="cfMgrList" style="margin-bottom:16px;min-height:20px"></div>
+    <div style="background:var(--g0);border-radius:10px;padding:16px;border:1px solid var(--g2)">
+      <div style="font-size:12px;font-weight:600;color:var(--g7);margin-bottom:12px">Add New Field</div>
+      <div class="form-row">
+        <div class="ff"><label style="display:block;font-size:12px;font-weight:500;color:var(--g6);margin-bottom:5px">Label</label><input style="width:100%;padding:9px 12px;border:1px solid var(--g2);border-radius:8px;font-size:14px;color:var(--g8);outline:none" type="text" id="cfNewLabel" placeholder="e.g. Window Size"></div>
+        <div class="ff"><label style="display:block;font-size:12px;font-weight:500;color:var(--g6);margin-bottom:5px">Type</label>
+          <select style="width:100%;padding:9px 12px;border:1px solid var(--g2);border-radius:8px;font-size:14px;color:var(--g8);background:#fff;outline:none" id="cfNewType" onchange="toggleCFOpts()">
+            <option value="text">Text</option><option value="number">Number</option>
+            <option value="select">Dropdown</option><option value="date">Date</option>
+          </select>
+        </div>
+      </div>
+      <div class="ff" id="cfOptsWrap" style="display:none">
+        <label style="display:block;font-size:12px;font-weight:500;color:var(--g6);margin-bottom:5px">Options (comma separated)</label>
+        <input style="width:100%;padding:9px 12px;border:1px solid var(--g2);border-radius:8px;font-size:14px;color:var(--g8);outline:none" type="text" id="cfNewOpts" placeholder="Small, Medium, Large">
+      </div>
+      <button class="btn-accent" onclick="saveCF()" style="width:100%">Add Field</button>
+    </div>
+    <div class="modal-actions"><button class="btn-outline" onclick="closeModal('mCfMgr')">Close</button></div>
+  </div>
+</div>
+
+<script>
+const SB_URL='https://ibgaybdglzhcpqodsput.supabase.co';
+const SB_KEY='sb_publishable_BVR3ALrb3K3V6QfiDVTwdA_VLGl-GFE';
+const {createClient}=supabase;
+const db=createClient(SB_URL,SB_KEY);
+
+let CU=null; // current user
+let CID=null; // current client id (active view)
+let allLeads=[];
+let allClients=[];
+let pendingFups=0;
+
+// ============ AUTH ============
+window.onload=async()=>{
+  const s=sessionStorage.getItem('admint_v3');
+  if(s){CU=JSON.parse(s);CID=CU.client_id;await bootApp();}
+};
+
+async function doLogin(){
+  const email=document.getElementById('li_email').value.trim().toLowerCase();
+  const pass=document.getElementById('li_pass').value.trim();
+  const btn=document.getElementById('loginBtn');
+  btn.disabled=true;btn.textContent='Signing in...';
+
+  // Pehle hardcoded users check karo (fallback)
+  const LOCAL=[
+    {id:'cccccccc-0000-0000-0000-000000000001',client_id:'bbbbbbbb-0000-0000-0000-000000000001',name:'Abday Mannaf',email:'abday@admint.in',password_hash:'admint@2024',role:'super_admin',is_super_admin:true,is_active:true,avatar_initials:'AM'},
+    {id:'00000000-0000-0000-0001-000000000001',client_id:'aaaaaaaa-0000-0000-0000-000000000001',name:'Plastrong Admin',email:'admin@plastrong.com',password_hash:'plastrong@2024',role:'admin',is_super_admin:false,is_active:true,avatar_initials:'PA'},
+    {id:'00000000-0000-0000-0002-000000000001',client_id:'aaaaaaaa-0000-0000-0000-000000000001',name:'Amit Singh',email:'amit@plastrong.com',password_hash:'amit@2024',role:'sales',is_super_admin:false,is_active:true,avatar_initials:'AS'},
+    {id:'00000000-0000-0000-0003-000000000001',client_id:'aaaaaaaa-0000-0000-0000-000000000001',name:'Rahul Das',email:'rahul@plastrong.com',password_hash:'rahul@2024',role:'sales',is_super_admin:false,is_active:true,avatar_initials:'RD'},
+  ];
+  const localUser=LOCAL.find(u=>u.email===email&&u.password_hash===pass);
+  if(localUser){
+    CU=localUser;CID=CU.client_id;
+    sessionStorage.setItem('admint_v3',JSON.stringify(CU));
+    await bootApp();
+    btn.disabled=false;btn.textContent='Sign in';
+    return;
+  }
+
+  // DB se check karo (naye users ke liye)
+  try{
+    const {data:users,error}=await db.from('users').select('*').eq('email',email).eq('is_active',true);
+    if(error){showErr('DB Error: '+error.message);btn.disabled=false;btn.textContent='Sign in';return;}
+    const user=(users||[]).find(u=>u.password_hash===pass);
+    if(!user){showErr('Email ya password galat hai');btn.disabled=false;btn.textContent='Sign in';return;}
+    CU=user;CID=CU.client_id;
+    sessionStorage.setItem('admint_v3',JSON.stringify(CU));
+    await bootApp();
+  }catch(ex){showErr('Error: '+ex.message);}
+  btn.disabled=false;btn.textContent='Sign in';
+}
+
+function showErr(msg){const e=document.getElementById('loginErr');e.textContent=msg;e.style.display='block';}
+
+async function doLogout(){
+  sessionStorage.removeItem('admint_v3');
+  CU=null;CID=null;allLeads=[];
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('appScreen').style.display='none';
+}
+
+// ============ BOOT ============
+async function bootApp(){
+  setupNotifications();
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appScreen').style.display='flex';
+  buildSidebar();
+  // Load clients for super admin
+  if(CU.is_super_admin){
+    const {data}=await db.from('clients').select('*').eq('is_active',true);
+    allClients=data||[];
+    buildClientSwitcher();
+  } else {
+    const {data}=await db.from('clients').select('*').eq('id',CU.client_id).single();
+    if(data){document.getElementById('cs_name').textContent=data.business_name||data.name;document.getElementById('cs_role').textContent=CU.role;}
+    document.getElementById('clientList').style.display='none';
+    document.getElementById('cs_header')?.setAttribute('style','cursor:default');
+  }
+  await loadFupBadge();
+  ensureLeadDocsTable();
+  showPage('dashboard',null);
+}
+
+function buildClientSwitcher(){
+  const list=document.getElementById('clientList');
+  const current=allClients.find(c=>c.id===CID)||allClients[0];
+  if(current){document.getElementById('cs_name').textContent=current.business_name||current.name;document.getElementById('cs_role').textContent='Super Admin';}
+  list.innerHTML=allClients.map(c=>`<div class="cl-item${c.id===CID?' active':''}" onclick="switchClient('${c.id}','${(c.business_name||c.name).replace(/'/g,"\\'")}')">
+    <div style="width:6px;height:6px;border-radius:50%;background:${c.id===CID?'var(--accent)':'var(--g3)'};flex-shrink:0"></div>${c.business_name||c.name}
+  </div>`).join('')+'<div class="cl-item" onclick="showPage(\'clients\',null);toggleClientList()" style="color:var(--accent)">+ Manage clients</div>';
+}
+
+function toggleClientList(){
+  if(!CU?.is_super_admin)return;
+  const l=document.getElementById('clientList');
+  l.classList.toggle('open');
+}
+
+async function switchClient(id,name){
+  CID=id;
+  document.getElementById('cs_name').textContent=name;
+  document.getElementById('clientList').classList.remove('open');
+  document.querySelectorAll('.cl-item').forEach(el=>{el.classList.toggle('active',el.textContent.trim()===name||el.onclick?.toString().includes(id));});
+  allLeads=[];
+  await loadFupBadge();
+  showPage('dashboard',null);
+  toast('Switched to '+name);
+}
+
+function buildSidebar(){
+  document.getElementById('sideAv').textContent=CU.avatar_initials||'?';
+  document.getElementById('sideName').textContent=CU.name;
+  document.getElementById('sideRole').textContent=CU.role==='super_admin'?'Super Admin':CU.role==='admin'?'Client Admin':'Sales';
+  const nav=document.getElementById('sideNav');
+  const isSA=CU.is_super_admin;
+  const isAdmin=CU.role==='admin'||isSA;
+  nav.innerHTML=`
+    <div class="nav-label">Main</div>
+    <button class="nav-item active" onclick="showPage('dashboard',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Dashboard</button>
+    <button class="nav-item" onclick="showPage('leads',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg> Leads</button>
+    <button class="nav-item" onclick="showPage('followups',this)" id="navFup"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg> Follow-ups <span class="nav-badge" id="fupBadge" style="display:none">0</span></button>
+    ${isAdmin?`<button class="nav-item" onclick="showPage('payments',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg> Payments</button>`:''}
+    ${isAdmin?`
+    <div class="nav-label">Management</div>
+    <button class="nav-item" onclick="showPage('team',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg> Team</button>
+    <button class="nav-item" onclick="showPage('campaigns',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg> Campaigns</button>
+    <button class="nav-item" onclick="showPage('import',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Import Leads</button>
+    <button class="nav-item" onclick="showPage('customfields',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg> Custom Fields</button>
+    <button class="nav-item" onclick="showPage('reports',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> Reports</button>`:''}
+    ${isSA?`
+      <button class="nav-item" onclick="showPage('approvals',this)" id="navApprovals"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Approvals <span class="nav-badge" id="approvalBadge" style="display:none">0</span></button>
+      <button class="nav-item" onclick="showPage('clients',this)"><svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> All Clients</button>`:''}`;
+}
+
+async function loadFupBadge(){
+  const today=new Date().toISOString().split('T')[0];
+  let q=db.from('follow_ups').select('id',{count:'exact'}).eq('client_id',CID).eq('status','pending').lte('due_date',today);
+  if(CU.role==='sales') q=q.eq('assigned_to',CU.id);
+  const {count}=await q;
+  pendingFups=count||0;
+  const badge=document.getElementById('fupBadge');
+  if(badge){badge.textContent=pendingFups;badge.style.display=pendingFups>0?'inline-block':'none';}
+  // Approval badge — super admin only
+  if(CU.is_super_admin){
+    const {count:ac}=await db.from('member_requests').select('id',{count:'exact'}).eq('status','pending');
+    const ab=document.getElementById('approvalBadge');
+    if(ab){ab.textContent=ac||0;ab.style.display=(ac||0)>0?'inline-block':'none';}
+  }
+}
+
+// ============ NAVIGATION ============
+function showPage(page,btn){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  const titles={dashboard:'Dashboard',leads:'Leads',followups:'Follow-ups',payments:'Payments',team:'Team',clients:'All Clients',approvals:'Approvals',campaigns:'Campaigns',import:'Import Leads',reports:'Reports'};
+  document.getElementById('pageTitle').textContent=titles[page]||page;
+  closeSidebar();
+  if(page==='dashboard')renderDashboard();
+  else if(page==='leads')renderLeads();
+  else if(page==='followups')renderFollowups();
+  else if(page==='payments')renderPayments();
+  else if(page==='team')renderTeam();
+  else if(page==='clients')renderClients();
+  else if(page==='approvals')renderApprovals();
+  else if(page==='campaigns')renderCampaigns();
+  else if(page==='import')renderImport();
+  else if(page==='customfields')renderCFs();
+  else if(page==='reports')renderReports();
+}
+
+// ============ DASHBOARD ============
+async function renderDashboard(){
+  setActions('');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading dashboard...</div>';
+  try{
+    let q=db.from('leads').select('*').eq('client_id',CID);
+    if(CU.role==='sales') q=q.eq('assigned_to',CU.id);
+    const {data:leads,error:le}=await q.order('created_at',{ascending:false});
+    if(le) throw le;
+    allLeads=leads||[];
+    const total=allLeads.length;
+    const won=allLeads.filter(l=>l.stage==='won').length;
+    const lost=allLeads.filter(l=>l.stage==='lost').length;
+    const revenue=allLeads.filter(l=>l.stage==='won').reduce((s,l)=>s+(Number(l.deal_value)||0),0);
+    const today=new Date().toISOString().split('T')[0];
+    let fq=db.from('follow_ups').select('*').eq('client_id',CID).eq('status','pending');
+    if(CU.role==='sales') fq=fq.eq('assigned_to',CU.id);
+    const {data:fups}=await fq.order('due_date',{ascending:true});
+    const overdue=(fups||[]).filter(f=>f.due_date<today);
+    const dueToday=(fups||[]).filter(f=>f.due_date===today);
+    const conv=total>0?((won/total)*100).toFixed(1):0;
+    const sc=s=>allLeads.filter(l=>l.stage===s).length;
+    // Monthly trend
+    const now=new Date();
+    const mNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const last6=Array.from({length:6},(_,i)=>{
+      const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);
+      const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+      return {m:mNames[d.getMonth()],count:allLeads.filter(l=>(l.created_at||'').startsWith(key)).length};
+    });
+    const maxC=Math.max(...last6.map(x=>x.count),1);
+    // Leaderboard
+    const {data:salesTeam}=await db.from('users').select('id,name,avatar_initials').eq('client_id',CID).eq('is_active',true).neq('role','super_admin');
+    const lb=(salesTeam||[]).filter(m=>m.role!=='super_admin').map(m=>({
+      ...m,
+      won:allLeads.filter(l=>l.assigned_to===m.id&&l.stage==='won').length,
+      total:allLeads.filter(l=>l.assigned_to===m.id).length
+    })).sort((a,b)=>b.won-a.won).slice(0,5);
+    const ranks=['🥇','🥈','🥉','4️⃣','5️⃣'];
+    pc.innerHTML=`
+      ${overdue.length>0?`<div class="overdue-banner" onclick="showPage('followups',null)">
+        <span class="ob-icon">🚨</span>
+        <span class="ob-txt">${overdue.length} overdue follow-up${overdue.length>1?'s':''} — abhi action lo!</span>
+        <span class="ob-cnt">${overdue.length} Overdue</span>
+      </div>`:''}
+      ${dueToday.length>0?`<div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:10px;padding:10px 16px;display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;color:#92400e">⏰ ${dueToday.length} follow-up${dueToday.length>1?'s':''} aaj due hain</div>`:''}
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-label">Total Leads</div><div class="metric-val" id="m_total">${total}</div><div class="metric-sub">${won} won · ${lost} lost</div></div>
+        <div class="metric-card"><div class="metric-label">Revenue</div><div class="metric-val">Rs ${fmtAmt(revenue)}</div><div class="metric-sub up">Won deals</div></div>
+        <div class="metric-card"><div class="metric-label">Follow-ups Due</div><div class="metric-val ${overdue.length>0?'dn':''}">${dueToday.length+overdue.length}</div><div class="metric-sub ${overdue.length>0?'dn':'up'}">${overdue.length} overdue · ${dueToday.length} today</div></div>
+        <div class="metric-card"><div class="metric-label">Win Rate</div><div class="metric-val" id="m_conv">${conv}%</div><div class="metric-sub">Conversion</div></div>
+      </div>
+      <div class="pipeline-wrap">
+        <div class="section-label">Lead Pipeline</div>
+        <div class="pipeline-stages" id="pipelineRow">
+          <div class="stage-pill s-new" onclick="filterByStage('new')"><div class="snum" id="ps_new">${sc('new')}</div><div class="slabel">New</div></div>
+          <div class="stage-pill s-contacted" onclick="filterByStage('contacted')"><div class="snum" id="ps_contacted">${sc('contacted')}</div><div class="slabel">Contacted</div></div>
+          <div class="stage-pill s-interested" onclick="filterByStage('interested')"><div class="snum" id="ps_interested">${sc('interested')}</div><div class="slabel">Interested</div></div>
+          <div class="stage-pill s-sample" onclick="filterByStage('sample_sent')"><div class="snum" id="ps_sample_sent">${sc('sample_sent')}</div><div class="slabel">Sample</div></div>
+          <div class="stage-pill s-negotiation" onclick="filterByStage('negotiation')"><div class="snum" id="ps_negotiation">${sc('negotiation')}</div><div class="slabel">Negotiation</div></div>
+          <div class="stage-pill s-won" onclick="filterByStage('won')"><div class="snum" id="ps_won">${sc('won')}</div><div class="slabel">Won</div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Recent Leads</span><button class="btn-outline" onclick="showPage('leads',null)" style="font-size:12px;padding:5px 12px">View All</button></div>
+            <table class="leads-table"><thead><tr><th>Name</th><th>City</th><th>Stage</th><th>Score</th></tr></thead>
+            <tbody>${allLeads.slice(0,6).map(l=>{const sc2=calcScore(l);return `<tr onclick="openDrawer('${l.id}')">
+              <td><div class="lead-cell"><div class="lead-av ${avCol(l.name)}">${ini(l.name)}</div><div><div class="lead-nm">${l.name}</div><div class="lead-biz">${l.business_name||''}</div></div></div></td>
+              <td><span class="tag">${l.city||'—'}</span></td>
+              <td>${stageBadge(l.stage)}</td>
+              <td>${scorePill(sc2)}</td>
+            </tr>`;}).join('')}</tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">📈 Monthly Trend</span></div>
+            <div class="trend-wrap">
+              ${last6.map(({m,count})=>`<div class="trend-col"><div class="trend-bar" style="height:${Math.max(3,(count/maxC)*56)}px"></div><div class="trend-lbl">${m}<br><strong>${count}</strong></div></div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card">
+            <div class="card-head"><span class="card-title">🏅 Leaderboard</span></div>
+            ${lb.length===0?'<div class="empty"><p>No sales data yet</p></div>':lb.map((m,i)=>`<div class="lb-row"><span class="lb-rank">${ranks[i]||'#'+(i+1)}</span><div class="lb-av ${avCol(m.name)}">${ini(m.name)}</div><div class="lb-name-wrap"><div class="lb-nm">${m.name}</div><div class="lb-sub">${m.total} assigned</div></div><span class="lb-stat">${m.won} won</span></div>`).join('')}
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Pending Follow-ups</span><button class="btn-outline" onclick="showPage('followups',null)" style="font-size:12px;padding:5px 12px">View All</button></div>
+            ${(fups||[]).length===0?'<div class="empty"><p>No pending follow-ups</p></div>':(fups||[]).slice(0,5).map(f=>`
+              <div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--g1);align-items:flex-start">
+                <div style="width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0;background:${f.due_date<today?'#dc2626':f.due_date===today?'#d97706':'#059669'}"></div>
+                <div><div style="font-size:13px;font-weight:500;color:var(--g8)">${f.note||'Follow-up'}</div>
+                <div style="font-size:11px;color:var(--g4)">${f.due_date}${f.due_date<today?' — Overdue':f.due_date===today?' — Today':''}</div></div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  }catch(e){
+    pc.innerHTML='<div style="padding:20px;color:#dc2626;font-size:13px">Dashboard load error: '+e.message+'<br><button onclick="renderDashboard()" style="margin-top:10px;padding:8px 16px;background:var(--accent);color:#fff;border:none;border-radius:8px;cursor:pointer">Retry</button></div>';
+    console.error('Dashboard error:',e);
+  }
+}
+
+function filterByStage(stage){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('pageTitle').textContent='Leads';
+  setActions('<button class="btn-accent" onclick="openAddLead()">+ Add Lead</button>');
+  renderLeadsTable(allLeads);
+  setTimeout(()=>{const s=document.getElementById('stageF');if(s){s.value=stage;filterLeads();}},30);
+}
+
+// ============ LEADS ============
+async function renderLeads(){
+  setActions('<button class="btn-accent" onclick="openAddLead()">+ Add Lead</button>');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading leads...</div>';
+  let q=db.from('leads').select('*').eq('client_id',CID);
+  if(CU.role==='sales') q=q.eq('assigned_to',CU.id);
+  const {data}=await q.order('created_at',{ascending:false});
+  allLeads=data||[];
+  renderLeadsTable(allLeads);
+}
+
+function renderLeadsTable(leads){
+  document.getElementById('pageContent').innerHTML=`
+    <div id="bulkBar">
+      <span id="bulkCount">0 selected</span>
+      <button class="bulk-btn" onclick="bulkStage()">Change Stage</button>
+      <button class="bulk-btn" onclick="bulkAssign()">Assign To</button>
+      <button class="bulk-btn danger" onclick="bulkDelete()">Delete</button>
+      <button class="bulk-btn" onclick="clearSel()" style="margin-left:auto">Cancel</button>
+    </div>
+    <div class="leads-filters">
+      <input class="search-box" id="srch" placeholder="Search name, phone, city..." oninput="filterLeads()">
+      <select class="filter-sel" id="stageF" onchange="filterLeads()">
+        <option value="">All Stages</option>
+        <option value="new">New</option><option value="contacted">Contacted</option>
+        <option value="interested">Interested</option><option value="sample_sent">Sample Sent</option>
+        <option value="negotiation">Negotiation</option><option value="won">Won</option><option value="lost">Lost</option>
+      </select>
+      <select class="filter-sel" id="srcF" onchange="filterLeads()">
+        <option value="">All Sources</option>
+        <option value="meta_ad">Meta Ad</option><option value="whatsapp">WhatsApp</option>
+        <option value="referral">Referral</option><option value="walk_in">Walk-in</option><option value="manual">Manual</option>
+      </select>
+      <select class="filter-sel" id="scoreF" onchange="filterLeads()">
+        <option value="">All Scores</option>
+        <option value="hot">Hot (70+)</option>
+        <option value="warm">Warm (40-69)</option>
+        <option value="cold">Cold (0-39)</option>
+      </select>
+    </div>
+    <div class="tbl-wrap" onclick="handleLeadTblClick(event)">
+      <table class="leads-table"><thead><tr><th style="width:36px"><input type="checkbox" id="selAllCb" onchange="toggleSelAll(this)" style="cursor:pointer"></th><th>Name</th><th>Phone</th><th>City</th><th>Type</th><th>Source</th><th>Deal Value</th><th>Stage</th><th>Score</th></tr></thead>
+      <tbody id="leadsBody">${leadsRows(leads)}</tbody></table>
+      ${leads.length===0?'<div class="empty"><p>No leads yet. Add your first lead.</p></div>':''}
+    </div>`;
+}
+
+function handleLeadTblClick(e){
+  var td=e.target.closest('td.clicklead');
+  if(!td) return;
+  var tr=td.closest('tr[data-id]');
+  if(!tr) return;
+  openDrawer(tr.getAttribute('data-id'));
+}
+function calcScore(l){
+  var sm={new:5,contacted:20,interested:40,sample_sent:55,negotiation:70,won:100,lost:0};
+  var s=sm[l.stage]||0;
+  if(Number(l.deal_value)>0) s+=Math.min(20,(Number(l.deal_value)/50000)*20);
+  if(l.phone) s+=5; if(l.email) s+=5; if(l.business_name) s+=5;
+  return Math.min(100,Math.round(s));
+}
+function scorePill(n){
+  if(n>=70) return '<span class="score-pill score-hot">Hot '+n+'</span>';
+  if(n>=40) return '<span class="score-pill score-warm">Warm '+n+'</span>';
+  return '<span class="score-pill score-cold">Cold '+n+'</span>';
+}
+function renderScoreBadge(lead){
+  var sc=calcScore(lead);
+  var cls=sc>=70?'score-hot':sc>=40?'score-warm':'score-cold';
+  var col=sc>=70?'#dc2626':sc>=40?'#d97706':'#3b82f6';
+  return '<div style="margin-bottom:6px"><span class="score-pill '+cls+'">'+scorePill(sc).replace(/<[^>]+>/g,'').trim()+'</span></div><div class="score-bar-outer"><div class="score-bar-inner" style="width:'+sc+'%;background:'+col+'"></div></div>';
+}
+var selIds=new Set();
+function leadsRows(leads){
+  return leads.map(function(l){
+    var sc=calcScore(l);
+    var row='';
+    row+='<tr data-id="'+l.id+'">';
+    row+='<td style="width:36px;vertical-align:middle" onclick="event.stopPropagation()">';
+    row+='<input type="checkbox" data-lid="'+l.id+'" class="lcb" '+(selIds.has(l.id)?'checked':'')+' style="cursor:pointer;width:14px;height:14px" onchange="onCbChange(this)">';
+    row+='</td>';
+    row+='<td class="clicklead"><div class="lead-cell"><div class="lead-av '+avCol(l.name)+'">'+ini(l.name)+'</div>';
+    row+='<div><div class="lead-nm">'+l.name+'</div><div class="lead-biz">'+(l.business_name||'')+'</div></div></div></td>';
+    row+='<td class="clicklead">'+(l.phone?'<a href="tel:'+l.phone+'" onclick="event.stopPropagation()" style="color:var(--accent);text-decoration:none">'+l.phone+'</a>':'—')+'</td>';
+    row+='<td class="clicklead">'+(l.city?'<span class="tag">'+l.city+(l.state?', '+l.state:'')+'</span>':'—')+'</td>';
+    row+='<td class="clicklead">'+(l.lead_type?'<span class="tag" style="text-transform:capitalize">'+l.lead_type+'</span>':'—')+'</td>';
+    row+='<td class="clicklead">'+(l.source?'<span class="tag">'+fmtSrc(l.source)+'</span>':'—')+'</td>';
+    row+='<td class="clicklead">'+(l.deal_value?'<span style="font-size:13px;font-weight:500;color:var(--g7)">Rs '+fmtAmt(l.deal_value)+'</span>':'—')+'</td>';
+    row+='<td class="clicklead">'+(l.stage?stageBadge(l.stage):'—')+'</td>';
+    row+='<td class="clicklead">'+scorePill(sc)+'</td>';
+    row+='</tr>';
+    return row;
+  }).join('');
+}
+
+function onCbChange(cb){
+  var id=cb.getAttribute('data-lid');
+  if(cb.checked) selIds.add(id); else selIds.delete(id);
+  updateBulkBar();
+}
+function toggleSelAll(cb){
+  document.querySelectorAll('.lcb').forEach(function(el){
+    el.checked=cb.checked;
+    var id=el.getAttribute('data-lid');
+    if(cb.checked) selIds.add(id); else selIds.delete(id);
+  });
+  updateBulkBar();
+}
+function clearSel(){
+  selIds.clear();
+  document.querySelectorAll('.lcb').forEach(function(el){el.checked=false;});
+  var sa=document.getElementById('selAllCb'); if(sa) sa.checked=false;
+  updateBulkBar();
+}
+function updateBulkBar(){
+  var bar=document.getElementById('bulkBar');
+  var cnt=document.getElementById('bulkCount');
+  if(bar&&cnt){cnt.textContent=selIds.size+' selected';bar.className=selIds.size>0?'show':'';}
+}
+
+function filterLeads(){
+  var q=(document.getElementById('srch')||{}).value?.toLowerCase()||'';
+  var stage=(document.getElementById('stageF')||{}).value||'';
+  var src=(document.getElementById('srcF')||{}).value||'';
+  var scoreF=(document.getElementById('scoreF')||{}).value||'';
+  var f=allLeads.filter(function(l){
+    var sc=calcScore(l);
+    var mq=!q||(l.name||'').toLowerCase().includes(q)||(l.phone||'').includes(q)||(l.city||'').toLowerCase().includes(q)||(l.business_name||'').toLowerCase().includes(q);
+    var ms=!stage||l.stage===stage;
+    var mr=!src||l.source===src;
+    var msc=!scoreF||(scoreF==='hot'&&sc>=70)||(scoreF==='warm'&&sc>=40&&sc<70)||(scoreF==='cold'&&sc<40);
+    return mq&&ms&&mr&&msc;
+  });
+  var b=document.getElementById('leadsBody');
+  if(b) b.innerHTML=leadsRows(f);
+}
+
+// ============ DRAWER ============
+async function openDrawer(leadId){
+  const lead=allLeads.find(l=>l.id===leadId);
+  if(!lead)return;
+  document.getElementById('drawerName').textContent=lead.name;
+  document.getElementById('overlay').style.display='block';
+  document.getElementById('drawer').style.display='flex';
+  document.getElementById('drawerBody').innerHTML='<div class="loading">Loading...</div>';
+  const [{data:tl},{data:fups},{data:pays},{data:teamMembers}]=await Promise.all([
+    db.from('timeline').select('*').eq('lead_id',leadId).order('created_at',{ascending:false}),
+    db.from('follow_ups').select('*').eq('lead_id',leadId).order('due_date',{ascending:true}),
+    db.from('payments').select('*').eq('lead_id',leadId),
+    db.from('users').select('id,name,role,avatar_initials').eq('client_id',CID).eq('is_active',true)
+  ]);
+  const totalPaid=(pays||[]).reduce((s,p)=>s+Number(p.amount),0);
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('drawerBody').innerHTML=`
+    <div class="dsec">
+      <div class="dsec-title">Lead Score</div>
+      <div id="drawerScoreSection">
+        ${(function(){var sc=calcScore(lead);var cls=sc>=70?'score-hot':sc>=40?'score-warm':'score-cold';var col=sc>=70?'#dc2626':sc>=40?'#d97706':'#3b82f6';var lbl=sc>=70?'Hot':sc>=40?'Warm':'Cold';return '<div style=\"display:flex;align-items:center;gap:10px;margin-bottom:8px\"><span class=\"score-pill '+cls+'\">'+lbl+' '+sc+'/100</span></div><div class=\"score-bar-outer\"><div class=\"score-bar-inner\" style=\"width:'+sc+'%;background:'+col+'\"></div></div>';}())}
+      </div>
+    </div>
+    <div class="dsec">
+      <div class="dsec-title">Contact</div>
+      <div class="info-grid">
+        <div class="info-item"><label>Phone</label><span><a href="tel:${lead.phone}" style="color:var(--accent)">${lead.phone||'—'}</a></span></div>
+        <div class="info-item"><label>Email</label><span>${lead.email||'—'}</span></div>
+        <div class="info-item"><label>Business</label><span>${lead.business_name||'—'}</span></div>
+        <div class="info-item"><label>Type</label><span style="text-transform:capitalize">${lead.lead_type||'—'}</span></div>
+        <div class="info-item"><label>City</label><span>${lead.city||'—'}</span></div>
+        <div class="info-item"><label>State</label><span>${lead.state||'—'}</span></div>
+        <div class="info-item"><label>Source</label><span>${fmtSrc(lead.source)}</span></div>
+        <div class="info-item"><label>Product</label><span>${lead.product_interest||'—'}</span></div>
+      </div>
+    </div>
+    <div class="dsec">
+      <div class="dsec-title">Deal</div>
+      <div class="info-grid">
+        <div class="info-item"><label>Deal Value</label><span>${lead.deal_value?'Rs '+fmtAmt(lead.deal_value):'—'}</span></div>
+        <div class="info-item"><label>Total Paid</label><span style="color:var(--success)">${totalPaid>0?'Rs '+fmtAmt(totalPaid):'—'}</span></div>
+      </div>
+    </div>
+    <div class="dsec">
+      <div class="dsec-title">Stage</div>
+      <select class="stage-sel" onchange="updateStage('${lead.id}',this.value)">
+        <option value="new" ${lead.stage==='new'?'selected':''}>New</option>
+        <option value="contacted" ${lead.stage==='contacted'?'selected':''}>Contacted</option>
+        <option value="interested" ${lead.stage==='interested'?'selected':''}>Interested</option>
+        <option value="sample_sent" ${lead.stage==='sample_sent'?'selected':''}>Sample Sent</option>
+        <option value="negotiation" ${lead.stage==='negotiation'?'selected':''}>Negotiation</option>
+        <option value="won" ${lead.stage==='won'?'selected':''}>Won</option>
+        <option value="lost" ${lead.stage==='lost'?'selected':''}>Lost</option>
+      </select>
+    </div>
+    ${(CU.role==='admin'||CU.is_super_admin)?`
+    <div class="dsec">
+      <div class="dsec-title">Assigned To</div>
+      <select class="stage-sel" onchange="assignLead('${lead.id}',this.value)">
+        <option value="">— Unassigned —</option>
+        ${(teamMembers||[]).filter(m=>m.role==='sales'||m.role==='admin').map(m=>`<option value="${m.id}" ${lead.assigned_to===m.id?'selected':''}>${m.name} (${m.role})</option>`).join('')}
+      </select>
+    </div>`:''}
+    <div class="dsec">
+      <div class="dsec-title">Notes</div>
+      <textarea class="note-box" id="drawerNote" placeholder="Add a note...">${lead.notes||''}</textarea>
+      <button class="btn-outline" style="margin-top:8px;width:100%" onclick="saveNote('${lead.id}')">Save Note</button>
+    </div>
+    <div class="dsec">
+      <div class="dsec-title">Actions</div>
+      <div class="action-row">
+        <button class="wa-btn" onclick="openWATemplates('${lead.phone}','${lead.name.replace(/'/g,"\\'")}','${lead.id}')">WhatsApp</button>
+        <button class="btn-outline" onclick="openFupModal('${lead.id}')">Set Follow-up</button>
+        <button class="btn-outline" onclick="openPayModal('${lead.id}')">Record Payment</button>
+        ${(CU.role==='admin'||CU.is_super_admin)?`<button class="btn-outline" onclick="openShareModal('${lead.id}')">Share Lead</button>`:''}
+      </div>
+      <div id="waTmplPanel" class="wa-tmpl-wrap" style="display:none"></div>
+    </div>
+    <div class="dsec">
+      <div class="dsec-title">Follow-ups (${(fups||[]).length})</div>
+      ${(fups||[]).length===0?'<div style="font-size:13px;color:var(--g4)">No follow-ups set</div>':
+      (fups||[]).map(f=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--g1);align-items:flex-start">
+        <div style="width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0;background:${f.status==='done'?'var(--success)':f.due_date<today?'var(--danger)':'var(--warning)'}"></div>
+        <div style="flex:1"><div style="font-size:13px;color:var(--g7)">${f.note||'Follow-up'}</div><div style="font-size:11px;color:var(--g4)">${f.due_date}${f.due_time?' · '+f.due_time:''} · ${f.status}</div></div>
+        ${f.status==='pending'?`<button onclick="openDoneModal('${f.id}','${lead.id}')" style="font-size:11px;padding:3px 10px;border:1px solid var(--g2);border-radius:var(--r);cursor:pointer;background:#fff;color:var(--g6)">Mark Done</button>`:'<span style="font-size:11px;color:var(--success)">Done</span>'}
+      </div>`).join('')}
+    </div>
+    <div class="dsec">
+      <div class="dsec-title">Payments (${(pays||[]).length})</div>
+      ${(pays||[]).length===0?'<div style="font-size:13px;color:var(--g4)">No payments recorded</div>':
+      (pays||[]).map(p=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--g1)">
+        <div><div style="font-size:13px;font-weight:500;color:var(--g8)">Rs ${fmtAmt(p.amount)}</div><div style="font-size:11px;color:var(--g4)">${p.payment_date} · ${p.payment_mode}${p.reference_no?' · '+p.reference_no:''}</div></div>
+        <span style="font-size:10px;padding:2px 8px;border-radius:20px;background:var(--success-light);color:var(--success);height:fit-content;align-self:center">${p.status}</span>
+      </div>`).join('')}
+    </div>
+    <div class="dsec" id="docsSection">
+      <div class="dsec-title" style="display:flex;align-items:center;justify-content:space-between">
+        <span>Documents <span id="docCount" style="font-size:11px;color:var(--g4);font-weight:400"></span></span>
+        <label for="docFileInput" style="font-size:12px;color:var(--accent);cursor:pointer;font-weight:500;background:var(--acl);padding:4px 10px;border-radius:6px">+ Upload</label>
+        <input type="file" id="docFileInput" style="display:none" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt" onchange="handleDocUpload(event)">
+      </div>
+      <div style="margin:8px 0 4px">
+        <span class="doc-tag active" onclick="filterDocs(this,'all')">All</span>
+        <span class="doc-tag" onclick="filterDocs(this,'visiting_card')">Visiting Card</span>
+        <span class="doc-tag" onclick="filterDocs(this,'quotation')">Quotation</span>
+        <span class="doc-tag" onclick="filterDocs(this,'gst')">GST</span>
+        <span class="doc-tag" onclick="filterDocs(this,'agreement')">Agreement</span>
+        <span class="doc-tag" onclick="filterDocs(this,'other')">Other</span>
+      </div>
+      <div class="upload-progress" id="uploadProgress"><div class="upload-progress-bar" id="uploadProgressBar"></div></div>
+      <div id="docsList" style="margin-top:6px"><div style="font-size:13px;color:var(--g4);padding:10px 0">Loading documents...</div></div>
+    </div>
+    <div class="dsec">
+      <div class="dsec-title">Timeline</div>
+      ${(tl||[]).length===0?'<div style="font-size:13px;color:var(--g4)">No activity yet</div>':
+      (tl||[]).map(t=>`<div class="tl-item"><div class="tl-dot"></div><div><div class="tl-desc">${t.description||t.action_type}</div><div class="tl-time">${t.user_name||'System'} · ${fmtDate(t.created_at)}</div></div></div>`).join('')}
+    </div>`;
+
+  // Load documents async
+  loadDocsForLead(leadId);}
+
+function closeDrawer(){
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('drawer').style.display='none';
+}
+
+// ============ STAGE UPDATE ============
+async function updateStage(leadId,newStage){
+  const lead=allLeads.find(l=>l.id===leadId);
+  const oldStage=lead?.stage;
+  if(oldStage===newStage)return;
+  const upd={stage:newStage,updated_at:new Date().toISOString()};
+  if(newStage==='won')upd.won_at=new Date().toISOString();
+  if(newStage==='lost')upd.lost_at=new Date().toISOString();
+  const {error}=await db.from('leads').update(upd).eq('id',leadId);
+  if(error){toast('Error updating stage','error');return;}
+  await db.from('timeline').insert({lead_id:leadId,client_id:CID,user_name:CU.name,action_type:'stage_changed',description:`Stage changed: ${oldStage} to ${newStage}`,old_value:oldStage,new_value:newStage});
+  if(lead)lead.stage=newStage;
+  // Update table row
+  document.querySelectorAll('#leadsBody tr').forEach(row=>{
+    if(row.getAttribute('onclick')?.includes(leadId)){
+      const last=row.querySelector('td:last-child');
+      if(last)last.innerHTML=stageBadge(newStage);
+    }
+  });
+  // Update pipeline counts
+  const stages=['new','contacted','interested','sample_sent','negotiation','won'];
+  stages.forEach(s=>{const el=document.getElementById('ps_'+s);if(el)el.textContent=allLeads.filter(l=>l.stage===s).length;});
+  // Update metric cards
+  const won=allLeads.filter(l=>l.stage==='won');
+  const rev=won.reduce((s,l)=>s+(Number(l.deal_value)||0),0);
+  const mRev=document.getElementById('m_rev');const mConv=document.getElementById('m_conv');
+  if(mRev)mRev.textContent='Rs '+fmtAmt(rev);
+  if(mConv)mConv.textContent=(allLeads.length>0?((won.length/allLeads.length)*100).toFixed(1):0)+'%';
+  toast('Stage updated to '+newStage.replace('_',' '));
+}
+
+// ============ NOTE ============
+async function saveNote(leadId){
+  const note=document.getElementById('drawerNote').value;
+  await db.from('leads').update({notes:note,updated_at:new Date().toISOString()}).eq('id',leadId);
+  await db.from('timeline').insert({lead_id:leadId,client_id:CID,user_name:CU.name,action_type:'note_added',description:'Note: '+note.substring(0,100)+(note.length>100?'...':'')});
+  toast('Note saved');
+}
+
+// ============ ASSIGN LEAD ============
+async function assignLead(leadId, userId){
+  const lead=allLeads.find(l=>l.id===leadId);
+  const {data:members}=await db.from('users').select('id,name').eq('client_id',CID);
+  const assignedUser=members?.find(m=>m.id===userId);
+  const oldUser=members?.find(m=>m.id===lead?.assigned_to);
+  await db.from('leads').update({assigned_to:userId||null,updated_at:new Date().toISOString()}).eq('id',leadId);
+  await db.from('timeline').insert({lead_id:leadId,client_id:CID,user_name:CU.name,action_type:'lead_assigned',description:`Lead assigned to: ${assignedUser?.name||'Unassigned'}${oldUser?' (was: '+oldUser.name+')':''}`});
+  if(lead) lead.assigned_to=userId||null;
+  toast('Lead assigned to '+(assignedUser?.name||'no one'));
+}
+
+// ============ ADD LEAD ============
+function openAddLead(){document.getElementById('addLeadModal').style.display='flex';}
+function openModal(id){var el=document.getElementById(id);if(el){el.style.display='flex';}}
+function closeModal(id){var el=document.getElementById(id);if(el){el.style.display='none';}}
+
+async function saveLead(){
+  const name=document.getElementById('nl_name').value.trim();
+  const phone=document.getElementById('nl_phone').value.trim();
+  if(!name||!phone){toast('Name aur phone zaroori hai','error');return;}
+  const lead={client_id:CID,name,phone,business_name:document.getElementById('nl_biz').value,lead_type:document.getElementById('nl_type').value,city:document.getElementById('nl_city').value,state:document.getElementById('nl_state').value,source:document.getElementById('nl_src').value,deal_value:Number(document.getElementById('nl_deal').value)||0,product_interest:document.getElementById('nl_prod').value,notes:document.getElementById('nl_notes').value,stage:'new',assigned_to:CU.role==='sales'?CU.id:null};
+  const {data,error}=await db.from('leads').insert(lead).select().single();
+  if(error){toast('Error adding lead','error');return;}
+  await db.from('timeline').insert({lead_id:data.id,client_id:CID,user_name:CU.name,action_type:'lead_created',description:`Lead created: ${name} via ${lead.source}`});
+  toast('Lead added');
+  closeModal('addLeadModal');
+  ['nl_name','nl_phone','nl_biz','nl_city','nl_state','nl_deal','nl_prod','nl_notes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  renderLeads();
+}
+
+// ============ WHATSAPP ============
+function openWA(phone,name){
+  if(!phone){toast('Phone number nahi hai','error');return;}
+  const clean=phone.replace(/\D/g,'');
+  const msg=`Namaste ${name} ji, Plastrong uPVC Profiles ki taraf se contact kar raha hu. Kya aap uPVC profiles ke baare mein baat kar sakte hain?`;
+  window.open(`https://wa.me/91${clean}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+
+// ============ FOLLOW-UP ============
+function openFupModal(lid){
+  document.getElementById('fup_lid').value=lid;
+  document.getElementById('fup_date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('fup_time').value='';
+  document.getElementById('fup_note').value='';
+  document.getElementById('addFupModal').style.display='flex';
+}
+
+async function saveFollowup(){
+  const lid=document.getElementById('fup_lid').value;
+  const date=document.getElementById('fup_date').value;
+  const time=document.getElementById('fup_time').value;
+  const note=document.getElementById('fup_note').value;
+  if(!date){toast('Date select karo','error');return;}
+  const {error}=await db.from('follow_ups').insert({lead_id:lid,client_id:CID,assigned_to:CU.id,due_date:date,due_time:time||null,note,status:'pending'});
+  if(error){toast('Error saving follow-up','error');return;}
+  await db.from('timeline').insert({lead_id:lid,client_id:CID,user_name:CU.name,action_type:'follow_up_set',description:`Follow-up set for ${date}${note?': '+note:''}`});
+  toast('Follow-up set');
+  closeModal('addFupModal');
+  await loadFupBadge();
+  openDrawer(lid);
+}
+
+function openDoneModal(fid,lid){
+  document.getElementById('fd_fid').value=fid;
+  document.getElementById('fd_lid').value=lid;
+  document.getElementById('fd_date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('fd_outcome').value='';
+  document.getElementById('fd_disc').value='';
+  document.getElementById('fd_next').value='';
+  document.getElementById('fupDoneModal').style.display='flex';
+}
+
+async function saveFupDone(){
+  const fid=document.getElementById('fd_fid').value;
+  const lid=document.getElementById('fd_lid').value;
+  const outcome=document.getElementById('fd_outcome').value;
+  const disc=document.getElementById('fd_disc').value.trim();
+  const next=document.getElementById('fd_next').value.trim();
+  if(!outcome){toast('Outcome select karo','error');return;}
+  if(!disc){toast('Discussion detail zaroori hai','error');return;}
+  await db.from('follow_ups').update({status:'done',completed_at:new Date().toISOString()}).eq('id',fid);
+  const desc=`Follow-up completed. Outcome: ${outcome}. Discussion: ${disc}${next?'. Next step: '+next:''}`;
+  if(lid) await db.from('timeline').insert({lead_id:lid,client_id:CID,user_name:CU.name,action_type:'follow_up_done',description:desc});
+  toast('Follow-up completed and logged');
+  closeModal('fupDoneModal');
+  await loadFupBadge();
+  if(lid)openDrawer(lid);
+  else renderFollowups();
+}
+
+async function renderFollowups(){
+  setActions('');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading follow-ups...</div>';
+  const today=new Date().toISOString().split('T')[0];
+  let q=db.from('follow_ups').select('*, leads(id,name,phone,business_name)').eq('client_id',CID).eq('status','pending');
+  if(CU.role==='sales')q=q.eq('assigned_to',CU.id);
+  const {data:fups}=await q.order('due_date',{ascending:true});
+  const overdue=(fups||[]).filter(f=>f.due_date<today);
+  const dueToday=(fups||[]).filter(f=>f.due_date===today);
+  const upcoming=(fups||[]).filter(f=>f.due_date>today);
+  const renderGroup=(title,items,color)=>items.length===0?'':
+    `<div style="margin-bottom:20px"><div class="section-label" style="color:${color};margin-bottom:8px">${title} (${items.length})</div>`+
+    items.map(f=>`<div class="fup-card">
+      <div class="fup-dot" style="background:${color}"></div>
+      <div style="flex:1;min-width:0">
+        <div class="fup-lead">${f.leads?.name||'Lead'} ${f.leads?.business_name?'· '+f.leads.business_name:''}</div>
+        <div class="fup-note">${f.note||'Follow-up'}</div>
+      </div>
+      <div class="fup-date-col">
+        <div class="fup-date">${f.due_date}${f.due_time?' · '+f.due_time:''}</div>
+      </div>
+      <button class="fup-done-btn" onclick="openDoneModal('${f.id}','${f.leads?.id||''}')">Mark Done</button>
+    </div>`).join('')+'</div>';
+  pc.innerHTML=(fups||[]).length===0?'<div class="empty"><p>No pending follow-ups</p></div>':
+    renderGroup('Overdue',overdue,'var(--danger)')+
+    renderGroup('Due Today',dueToday,'var(--warning)')+
+    renderGroup('Upcoming',upcoming,'var(--success)');
+}
+
+// ============ PAYMENTS ============
+function openPayModal(lid){
+  document.getElementById('pay_lid').value=lid;
+  document.getElementById('pay_date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('pay_amt').value='';
+  document.getElementById('pay_ref').value='';
+  document.getElementById('pay_notes').value='';
+  document.getElementById('addPayModal').style.display='flex';
+}
+
+async function savePayment(){
+  const lid=document.getElementById('pay_lid').value;
+  const amt=Number(document.getElementById('pay_amt').value);
+  if(!amt){toast('Amount daalo','error');return;}
+  const {error}=await db.from('payments').insert({lead_id:lid,client_id:CID,amount:amt,payment_date:document.getElementById('pay_date').value,payment_mode:document.getElementById('pay_mode').value,reference_no:document.getElementById('pay_ref').value,notes:document.getElementById('pay_notes').value,status:'received'});
+  if(error){toast('Error saving payment','error');return;}
+  await db.from('timeline').insert({lead_id:lid,client_id:CID,user_name:CU.name,action_type:'payment_added',description:`Payment received: Rs ${fmtAmt(amt)}`});
+  toast('Payment recorded');
+  closeModal('addPayModal');
+  openDrawer(lid);
+}
+
+async function renderPayments(){
+  setActions('');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading payments...</div>';
+  const {data:pays}=await db.from('payments').select('*, leads(name,business_name)').eq('client_id',CID).order('created_at',{ascending:false});
+  const total=(pays||[]).reduce((s,p)=>s+Number(p.amount),0);
+  pc.innerHTML=`
+    <div class="metric-card" style="max-width:220px;margin-bottom:16px"><div class="metric-label">Total Revenue</div><div class="metric-val">Rs ${fmtAmt(total)}</div></div>
+    ${(pays||[]).length===0?'<div class="empty"><p>No payments recorded yet</p></div>':
+    (pays||[]).map(p=>`<div class="pay-card"><div><div class="pay-lead">${p.leads?.name||'Lead'}${p.leads?.business_name?' · '+p.leads.business_name:''}</div><div class="pay-meta">${p.payment_date} · ${p.payment_mode}${p.reference_no?' · '+p.reference_no:''}</div></div><div class="pay-amt">Rs ${fmtAmt(p.amount)}</div></div>`).join('')}`;
+}
+
+// ============ TEAM ============
+async function renderTeam(){
+  const isAdmin=CU.role==='admin'||CU.is_super_admin;
+  setActions(CU.is_super_admin?'<button class="btn-accent" onclick="openAddMember()">+ Add Member</button>':'');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading team...</div>';
+  const [{data:members},{data:leads}]=await Promise.all([
+    db.from('users').select('*').eq('client_id',CID).eq('is_active',true),
+    db.from('leads').select('*').eq('client_id',CID)
+  ]);
+
+  // Pending requests count
+  let pendingCount=0;
+  if(isAdmin){
+    const {count}=await db.from('member_requests').select('id',{count:'exact'}).eq('client_id',CID).eq('status','pending');
+    pendingCount=count||0;
+  }
+
+  pc.innerHTML=`
+    ${!CU.is_super_admin?`<div style="background:var(--accent-light);border:1px solid var(--border-accent);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;font-size:13px;color:var(--accent-dark);display:flex;align-items:center;gap:10px">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      Naya team member add karne ke liye Admint Studio se contact karein — +91 XXXXXXXXXX
+    </div>`:''}
+    ${pendingCount>0?`<div style="background:var(--warning-light);border:1px solid var(--warning);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;font-size:13px;color:var(--warning);display:flex;align-items:center;justify-content:space-between">
+      <span>${pendingCount} member request${pendingCount>1?'s':''} pending Admint Studio approval ke liye</span>
+    </div>`:''}
+    <div class="client-cards" id="teamCards">
+      ${(members||[]).map(u=>{
+        const ul=(leads||[]).filter(l=>l.assigned_to===u.id);
+        const uw=ul.filter(l=>l.stage==='won').length;
+        const uActive=ul.filter(l=>!['won','lost'].includes(l.stage)).length;
+        const isSelf=u.id===CU.id;
+        return `<div class="client-card" style="cursor:pointer" onclick="showMemberLeads('${u.id}','${u.name.replace(/'/g,"\\'")}')">
+          <div class="cc-head">
+            <div class="cc-av">${u.avatar_initials||ini(u.name)}</div>
+            <div style="flex:1;min-width:0">
+              <div class="cc-name">${u.name}${isSelf?` <span style="font-size:10px;color:var(--accent);background:var(--accent-light);padding:1px 6px;border-radius:10px">You</span>`:''}</div>
+              <div class="cc-biz" style="text-transform:capitalize">${u.role==='super_admin'?'Super Admin':u.role}</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--g5);margin-bottom:12px">${u.email}</div>
+          <div class="cc-stats" style="margin-bottom:12px">
+            <div class="cc-stat"><div class="val">${ul.length}</div><div class="lbl">Total</div></div>
+            <div class="cc-stat"><div class="val" style="color:var(--warning)">${uActive}</div><div class="lbl">Active</div></div>
+            <div class="cc-stat"><div class="val" style="color:var(--success)">${uw}</div><div class="lbl">Won</div></div>
+            <div class="cc-stat"><div class="val">${ul.length>0?((uw/ul.length)*100).toFixed(0):0}%</div><div class="lbl">Win Rate</div></div>
+          </div>
+          <div style="font-size:11px;color:var(--accent);margin-bottom:${isAdmin&&!isSelf?'10px':'0'}">View leads →</div>
+          ${CU.is_super_admin&&!isSelf?`<div class="cc-actions" onclick="event.stopPropagation()">
+            <button class="btn-sm" onclick="resetPassword('${u.id}','${u.name.replace(/'/g,"\\'")}')">Reset Password</button>
+            <button class="btn-sm" onclick="deleteMember('${u.id}','${u.name.replace(/'/g,"\\'")}','${ul.length}')" style="color:var(--danger);border-color:var(--danger)">Remove</button>
+          </div>`:''}
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  // Store leads for member view
+  window._teamLeads=leads||[];
+  window._teamMembers=members||[];
+}
+
+async function showMemberLeads(userId, userName){
+  const pc=document.getElementById('pageContent');
+  const memberLeads=(window._teamLeads||[]).filter(l=>l.assigned_to===userId);
+  const won=memberLeads.filter(l=>l.stage==='won').length;
+  const active=memberLeads.filter(l=>!['won','lost'].includes(l.stage)).length;
+  const lost=memberLeads.filter(l=>l.stage==='lost').length;
+
+  pc.innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+      <button class="btn-outline" onclick="renderTeam()" style="padding:6px 12px;font-size:12px">← Back to Team</button>
+      <div style="font-size:15px;font-weight:600;color:var(--g9)">${userName}'s Leads</div>
+    </div>
+    <div class="metrics-grid" style="margin-bottom:18px">
+      <div class="metric-card"><div class="metric-label">Total Assigned</div><div class="metric-val">${memberLeads.length}</div></div>
+      <div class="metric-card"><div class="metric-label">Active Pipeline</div><div class="metric-val" style="color:var(--warning)">${active}</div></div>
+      <div class="metric-card"><div class="metric-label">Won</div><div class="metric-val" style="color:var(--success)">${won}</div></div>
+      <div class="metric-card"><div class="metric-label">Win Rate</div><div class="metric-val">${memberLeads.length>0?((won/memberLeads.length)*100).toFixed(0):0}%</div></div>
+    </div>
+    ${memberLeads.length===0?'<div class="empty"><p>Is member ko koi lead assign nahi hai</p></div>':
+    `<div class="tbl-wrap">
+      <table class="leads-table">
+        <thead><tr><th>Name</th><th>Business</th><th>City</th><th>Source</th><th>Deal Value</th><th>Stage</th></tr></thead>
+        <tbody>${memberLeads.map(l=>`
+          <tr onclick="openDrawerFromTeam('${l.id}','${userId}','${userName.replace(/'/g,"\\'")}')">
+            <td><div class="lead-cell"><div class="lead-av ${avCol(l.name)}">${ini(l.name)}</div><div><div class="lead-nm">${l.name}</div><div class="lead-biz">${l.phone||''}</div></div></div></td>
+            <td><span class="tag">${l.business_name||'—'}</span></td>
+            <td><span class="tag">${l.city||'—'}</span></td>
+            <td><span class="tag">${fmtSrc(l.source)}</span></td>
+            <td><span style="font-size:13px;font-weight:500;color:var(--g7)">${l.deal_value?'Rs '+fmtAmt(l.deal_value):'—'}</span></td>
+            <td>${stageBadge(l.stage)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`}`;
+
+  // Load into allLeads so drawer works
+  allLeads=window._teamLeads||[];
+}
+
+async function openDrawerFromTeam(leadId, userId, userName){
+  await openDrawer(leadId);
+  // After drawer closes, go back to member view
+}
+
+function openAddMember(){
+  document.getElementById('nm_name').value='';
+  document.getElementById('nm_email').value='';
+  document.getElementById('nm_pass').value='';
+  document.getElementById('nm_role').value='sales';
+  document.getElementById('addMemberModal').style.display='flex';
+}
+
+async function saveMember(){
+  const name=document.getElementById('nm_name').value.trim();
+  const email=document.getElementById('nm_email').value.trim().toLowerCase();
+  const pass=document.getElementById('nm_pass').value.trim();
+  const role=document.getElementById('nm_role').value;
+  if(!name||!email||!pass){toast('Sab fields zaroori hain','error');return;}
+
+  // Email already exists check
+  const {data:existing}=await db.from('users').select('id').eq('email',email);
+  if(existing&&existing.length>0){toast('Ye email already registered hai','error');return;}
+
+  // Pending request check
+  const {data:pendingReq}=await db.from('member_requests').select('id').eq('email',email).eq('status','pending');
+  if(pendingReq&&pendingReq.length>0){toast('Is email ki request already pending hai','error');return;}
+
+  // RULE: Sirf Super Admin apne KHUD ke Admint Studio client mein directly add kar sakta hai
+  // Baaki sabke liye — chahe Super Admin ho ya Client Admin — APPROVAL mandatory hai
+  const isOwnStudioClient = CU.is_super_admin && CID === 'bbbbbbbb-0000-0000-0000-000000000001';
+
+  if(isOwnStudioClient){
+    // Seedha add karo — ye Admint Studio ka internal user hai
+    const {error}=await db.from('users').insert({
+      client_id:CID,name,email,password_hash:pass,
+      role,is_active:true,is_super_admin:false,
+      avatar_initials:ini(name)
+    });
+    if(error){toast('Error adding member','error');return;}
+    toast(name+' team mein add ho gaye');
+  } else {
+    // Har case mein approval request bhejo — client admin ho ya super admin
+    const {error}=await db.from('member_requests').insert({
+      client_id:CID,
+      requested_by:CU.id,
+      name,email,
+      password_hash:pass,
+      role,
+      status:'pending'
+    });
+    if(error){toast('Error sending request','error');return;}
+    if(CU.is_super_admin){
+      // Super Admin ne request bheji — seedha approve kar sakte ho Approvals page se
+      toast('Request create ho gayi — Approvals page se approve karo');
+    } else {
+      toast('Request bheji gayi — Admint Studio approval ke baad '+name+' login kar payenge');
+    }
+  }
+  closeModal('addMemberModal');
+  renderTeam();
+}
+
+// ============ APPROVALS (Super Admin only) ============
+async function renderApprovals(){
+  setActions('');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading requests...</div>';
+  const {data:reqs}=await db.from('member_requests')
+    .select('*, clients(business_name,name), users!member_requests_requested_by_fkey(name)')
+    .order('created_at',{ascending:false});
+  const pending=(reqs||[]).filter(r=>r.status==='pending');
+  const done=(reqs||[]).filter(r=>r.status!=='pending');
+  const reqCard=(r,isPending)=>`
+    <div style="background:#fff;border:1px solid var(--g2);border-radius:12px;padding:18px;margin-bottom:10px">
+      <div style="display:flex;align-items:flex-start;gap:12px">
+        <div class="cc-av" style="width:40px;height:40px;font-size:14px;border-radius:10px;flex-shrink:0">${ini(r.name)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:14px;font-weight:600;color:var(--g9)">${r.name}</span>
+            <span style="font-size:10px;padding:2px 8px;border-radius:20px;background:${r.role==='admin'?'var(--accent-light)':'var(--g1)'};color:${r.role==='admin'?'var(--accent-dark)':'var(--g6)'};text-transform:capitalize">${r.role}</span>
+            ${!isPending?`<span style="font-size:10px;padding:2px 8px;border-radius:20px;background:${r.status==='approved'?'var(--success-light)':'var(--danger-light)'};color:${r.status==='approved'?'var(--success)':'var(--danger)'}">${r.status==='approved'?'Approved':'Rejected'}</span>`:'<span style="font-size:10px;padding:2px 8px;border-radius:20px;background:var(--warning-light);color:var(--warning)">Pending</span>'}
+          </div>
+          <div style="font-size:12px;color:var(--g5);margin-top:4px">${r.email}</div>
+          <div style="font-size:11px;color:var(--g4);margin-top:3px">
+            Client: <strong style="color:var(--g6)">${r.clients?.business_name||r.clients?.name||'Unknown'}</strong>
+            &nbsp;·&nbsp; Requested by: ${r.users?.name||'Admin'}
+            &nbsp;·&nbsp; ${fmtDate(r.created_at)}
+          </div>
+          ${r.rejection_reason?`<div style="font-size:12px;color:var(--danger);margin-top:6px;background:var(--danger-light);padding:6px 10px;border-radius:var(--r)">Rejection reason: ${r.rejection_reason}</div>`:''}
+        </div>
+        ${isPending?`<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+          <button onclick="approveRequest('${r.id}','${r.client_id}','${r.name.replace(/'/g,"\\'")}','${r.email}','${r.password_hash}','${r.role}')" style="padding:7px 16px;background:var(--success);color:#fff;border:none;border-radius:var(--r);font-size:12px;font-weight:500;cursor:pointer">Approve</button>
+          <button onclick="rejectRequest('${r.id}','${r.name.replace(/'/g,"\\'")}'" style="padding:7px 16px;background:#fff;color:var(--danger);border:1px solid var(--danger);border-radius:var(--r);font-size:12px;cursor:pointer">Reject</button>
+        </div>`:''}
+      </div>
+    </div>`;
+  pc.innerHTML=`
+    ${pending.length>0?`<div class="section-label" style="margin-bottom:10px;color:var(--warning)">Pending Approval (${pending.length})</div>${pending.map(r=>reqCard(r,true)).join('')}<div style="margin-top:20px"></div>`
+    :'<div style="background:var(--success-light);color:var(--success);padding:12px 16px;border-radius:var(--r);font-size:13px;margin-bottom:20px">No pending approvals</div>'}
+    ${done.length>0?`<div class="section-label" style="margin-bottom:10px">Previous Requests (${done.length})</div>${done.map(r=>reqCard(r,false)).join('')}`:''}
+    ${(reqs||[]).length===0?'<div class="empty"><p>Koi approval request nahi hai abhi</p></div>':''}`;
+}
+
+async function approveRequest(reqId,clientId,name,email,pass,role){
+  if(!CU.is_super_admin){toast("Sirf Admint Studio approve kar sakta hai","error");return;}
+  const {error}=await db.from('users').insert({client_id:clientId,name,email,password_hash:pass,role,is_active:true,is_super_admin:false,avatar_initials:ini(name)});
+  if(error){toast('Error — email already exists?','error');return;}
+  await db.from('member_requests').update({status:'approved',reviewed_by:CU.id,reviewed_at:new Date().toISOString()}).eq('id',reqId);
+  toast(name+' approved — ab wo login kar sakte hain');
+  await loadFupBadge();
+  renderApprovals();
+}
+
+async function rejectRequest(reqId,name){
+  if(!CU.is_super_admin){toast("Sirf Admint Studio reject kar sakta hai","error");return;}
+  const reason=prompt(`"${name}" ki request reject karne ka reason:`);
+  if(reason===null) return;
+  await db.from('member_requests').update({status:'rejected',reviewed_by:CU.id,reviewed_at:new Date().toISOString(),rejection_reason:reason||'No reason provided'}).eq('id',reqId);
+  toast(name+' ki request reject ho gayi');
+  await loadFupBadge();
+  renderApprovals();
+}
+
+// ============ CLIENTS (super admin) ============
+async function deleteMember(userId, userName, leadCount){
+  const msg=Number(leadCount)>0
+    ? `${userName} ko remove karna chahte ho? Unke ${leadCount} leads unassigned ho jayenge.`
+    : `${userName} ko team se remove karna chahte ho?`;
+  if(!confirm(msg)) return;
+  await db.from('leads').update({assigned_to:null}).eq('assigned_to',userId);
+  await db.from('users').update({is_active:false}).eq('id',userId);
+  toast(userName+' remove ho gaye');
+  renderTeam();
+}
+
+async function resetPassword(userId, userName){
+  const newPass=prompt(`${userName} ka naya password set karo:`);
+  if(!newPass||newPass.trim().length<4){toast('Password kam se kam 4 characters ka hona chahiye','error');return;}
+  const {error}=await db.from('users').update({password_hash:newPass.trim()}).eq('id',userId);
+  if(error){toast('Error resetting password','error');return;}
+  toast(userName+' ka password reset ho gaya');
+}
+
+async function renderClients(){
+  setActions('<button class="btn-accent" onclick="document.getElementById(\'addClientModal\').style.display=\'flex\'">+ Add Client</button>');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading clients...</div>';
+  const {data:clients}=await db.from('clients').select('*').eq('is_active',true);
+  const {data:allL}=await db.from('leads').select('id,stage,client_id');
+  pc.innerHTML=`<div class="client-cards">${(clients||[]).map(c=>{
+    const cl=(allL||[]).filter(l=>l.client_id===c.id);
+    const cw=cl.filter(l=>l.stage==='won').length;
+    return `<div class="client-card">
+      <div class="cc-head">
+        <div class="cc-av">${(c.business_name||c.name||'?')[0].toUpperCase()}</div>
+        <div><div class="cc-name">${c.business_name||c.name}</div><div class="cc-biz">${c.city||''}${c.state?', '+c.state:''}</div></div>
+      </div>
+      <div class="cc-stats">
+        <div class="cc-stat"><div class="val">${cl.length}</div><div class="lbl">Leads</div></div>
+        <div class="cc-stat"><div class="val" style="color:var(--success)">${cw}</div><div class="lbl">Won</div></div>
+        <div class="cc-stat"><div class="val">${c.plan==='pro'?'Pro':'Free'}</div><div class="lbl">Plan</div></div>
+      </div>
+      <div class="cc-actions">
+        <button class="btn-sm" onclick="switchClient('${c.id}','${(c.business_name||c.name).replace(/'/g,"\\'")}')">View CRM</button>
+      </div>
+    </div>`;}).join('')}</div>`;
+}
+
+async function saveClient(){
+  const name=document.getElementById('nc_name').value.trim();
+  const biz=document.getElementById('nc_biz').value.trim();
+  const email=document.getElementById('nc_email').value.trim();
+  const pass=document.getElementById('nc_pass').value.trim();
+  if(!name||!biz){toast('Name aur business name zaroori hai','error');return;}
+  const cid=crypto.randomUUID();
+  const {error:ce}=await db.from('clients').insert({id:cid,name,business_name:biz,phone:document.getElementById('nc_phone').value,email,city:document.getElementById('nc_city').value,state:document.getElementById('nc_state').value,is_active:true});
+  if(ce){toast('Error adding client','error');return;}
+  if(email&&pass){
+    await db.from('users').insert({client_id:cid,name,email,password_hash:pass,role:'admin',is_active:true,avatar_initials:ini(name)});
+  }
+  toast('Client added');
+  closeModal('addClientModal');
+  ['nc_name','nc_biz','nc_phone','nc_email','nc_city','nc_state','nc_pass'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const {data}=await db.from('clients').select('*').eq('is_active',true);
+  allClients=data||[];
+  buildClientSwitcher();
+  renderClients();
+}
+
+// ============ MOBILE SIDEBAR ============
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const ov=document.getElementById('sideOverlay');
+  sb.classList.toggle('open');
+  ov.style.display=sb.classList.contains('open')?'block':'none';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sideOverlay').style.display='none';
+}
+
+
+// ============ CAMPAIGNS ============
+async function renderCampaigns(){
+  setActions('<button class="btn-accent" onclick="openAddCampaign()">+ Add Campaign</button>');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading campaigns...</div>';
+  const {data:camps}=await db.from('campaigns').select('*').eq('client_id',CID).order('created_at',{ascending:false});
+  const {data:leads}=await db.from('leads').select('id,campaign_id,deal_value,stage').eq('client_id',CID);
+
+  const totalBudget=(camps||[]).reduce((s,c)=>s+Number(c.budget||0),0);
+  const totalLeads=(camps||[]).reduce((s,c)=>s+Number(c.leads_count||0),0);
+  const totalSpent=(camps||[]).reduce((s,c)=>s+Number(c.amount_spent||0),0);
+  const blendedCPL=totalLeads>0?(totalSpent/totalLeads).toFixed(0):0;
+
+  pc.innerHTML=`
+    <div class="metrics-grid" style="margin-bottom:20px">
+      <div class="metric-card"><div class="metric-label">Total Campaigns</div><div class="metric-val">${(camps||[]).length}</div><div class="metric-sub">${(camps||[]).filter(c=>c.is_active).length} active</div></div>
+      <div class="metric-card"><div class="metric-label">Total Budget</div><div class="metric-val">Rs ${fmtAmt(totalBudget)}</div><div class="metric-sub">Allocated</div></div>
+      <div class="metric-card"><div class="metric-label">Total Leads</div><div class="metric-val">${totalLeads}</div><div class="metric-sub">From all campaigns</div></div>
+      <div class="metric-card"><div class="metric-label">Blended CPL</div><div class="metric-val">Rs ${fmtAmt(blendedCPL)}</div><div class="metric-sub">Cost per lead</div></div>
+    </div>
+    ${(camps||[]).length===0?'<div class="empty"><p>Koi campaign nahi hai. Pehla campaign add karo.</p></div>':
+    `<div style="display:flex;flex-direction:column;gap:10px">
+      ${(camps||[]).map(c=>{
+        const cLeads=(leads||[]).filter(l=>l.campaign_id===c.id);
+        const cWon=cLeads.filter(l=>l.stage==='won').length;
+        const cpl=c.leads_count>0?((c.amount_spent||0)/c.leads_count).toFixed(0):0;
+        const roi=c.amount_spent>0?(cLeads.filter(l=>l.stage==='won').reduce((s,l)=>s+Number(l.deal_value||0),0)/c.amount_spent*100).toFixed(0):0;
+        return `<div style="background:#fff;border:1px solid var(--g2);border-radius:12px;padding:18px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                <span style="font-size:14px;font-weight:600;color:var(--g9)">${c.name}</span>
+                <span style="font-size:10px;padding:2px 8px;border-radius:20px;background:${c.is_active?'var(--success-light)':'var(--g1)'};color:${c.is_active?'var(--success)':'var(--g5)'}">${c.is_active?'Active':'Ended'}</span>
+                <span style="font-size:10px;padding:2px 8px;border-radius:20px;background:var(--accent-light);color:var(--accent-dark);text-transform:capitalize">${c.platform}</span>
+              </div>
+              <div style="font-size:12px;color:var(--g4)">${c.start_date||'—'}${c.end_date?' to '+c.end_date:''}</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button onclick="editCampaign('${c.id}')" class="btn-sm">Edit</button>
+              <button onclick="openLeadsForCampaign('${c.id}','${c.name.replace(/'/g,"\\'")}')" class="btn-sm">View Leads</button>
+              <button onclick="deleteCampaign('${c.id}','${c.name.replace(/'/g,"\\'")}','${cLeads.length}')" class="btn-sm" style="color:var(--danger);border-color:var(--danger)">Delete</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">
+            <div><div style="font-size:18px;font-weight:700;color:var(--g9)">${c.leads_count||0}</div><div style="font-size:11px;color:var(--g4)">Leads</div></div>
+            <div><div style="font-size:18px;font-weight:700;color:var(--g9)">Rs ${fmtAmt(c.amount_spent||0)}</div><div style="font-size:11px;color:var(--g4)">Spent</div></div>
+            <div><div style="font-size:18px;font-weight:700;color:${cpl>500?'var(--danger)':'var(--success)'}">Rs ${fmtAmt(cpl)}</div><div style="font-size:11px;color:var(--g4)">CPL</div></div>
+            <div><div style="font-size:18px;font-weight:700;color:var(--success)">${cWon}</div><div style="font-size:11px;color:var(--g4)">Won</div></div>
+            <div><div style="font-size:18px;font-weight:700;color:var(--accent)">${roi}%</div><div style="font-size:11px;color:var(--g4)">ROI</div></div>
+          </div>
+        </div>`;}).join('')}
+    </div>`}`;
+}
+
+function openAddCampaign(){
+  document.getElementById('camp_id').value='';
+  document.getElementById('camp_name').value='';
+  document.getElementById('camp_platform').value='meta';
+  document.getElementById('camp_objective').value='lead_gen';
+  document.getElementById('camp_start').value='';
+  document.getElementById('camp_end').value='';
+  document.getElementById('camp_budget').value='';
+  document.getElementById('camp_spent').value='';
+  document.getElementById('camp_leads').value='';
+  document.getElementById('camp_notes').value='';
+  document.getElementById('camp_active').checked=true;
+  document.getElementById('campModalTitle').textContent='Add Campaign';
+  document.getElementById('addCampModal').style.display='flex';
+}
+
+async function editCampaign(id){
+  const {data:c}=await db.from('campaigns').select('*').eq('id',id).single();
+  if(!c) return;
+  document.getElementById('camp_id').value=c.id;
+  document.getElementById('camp_name').value=c.name||'';
+  document.getElementById('camp_platform').value=c.platform||'meta';
+  document.getElementById('camp_objective').value=c.objective||'lead_gen';
+  document.getElementById('camp_start').value=c.start_date||'';
+  document.getElementById('camp_end').value=c.end_date||'';
+  document.getElementById('camp_budget').value=c.budget||'';
+  document.getElementById('camp_spent').value=c.amount_spent||'';
+  document.getElementById('camp_leads').value=c.leads_count||'';
+  document.getElementById('camp_notes').value=c.notes||'';
+  document.getElementById('camp_active').checked=c.is_active;
+  document.getElementById('campModalTitle').textContent='Edit Campaign';
+  document.getElementById('addCampModal').style.display='flex';
+}
+
+async function saveCampaign(){
+  const id=document.getElementById('camp_id').value;
+  const name=document.getElementById('camp_name').value.trim();
+  if(!name){toast('Campaign name zaroori hai','error');return;}
+  const data={
+    client_id:CID,name,
+    platform:document.getElementById('camp_platform').value,
+    objective:document.getElementById('camp_objective').value,
+    start_date:document.getElementById('camp_start').value||null,
+    end_date:document.getElementById('camp_end').value||null,
+    budget:Number(document.getElementById('camp_budget').value)||0,
+    amount_spent:Number(document.getElementById('camp_spent').value)||0,
+    leads_count:Number(document.getElementById('camp_leads').value)||0,
+    notes:document.getElementById('camp_notes').value,
+    is_active:document.getElementById('camp_active').checked
+  };
+  if(id){
+    await db.from('campaigns').update(data).eq('id',id);
+    toast('Campaign updated');
+  } else {
+    await db.from('campaigns').insert(data);
+    toast('Campaign added');
+  }
+  closeModal('addCampModal');
+  renderCampaigns();
+}
+
+async function deleteCampaign(id, name, leadCount){
+  const msg=Number(leadCount)>0
+    ? `"${name}" delete karna chahte ho? Is campaign ke ${leadCount} leads unlink ho jayenge.`
+    : `"${name}" campaign delete karna chahte ho?`;
+  if(!confirm(msg)) return;
+  // Leads se campaign link remove karo
+  await db.from('leads').update({campaign_id:null,campaign_name:null}).eq('campaign_id',id);
+  // Campaign delete karo
+  const {error}=await db.from('campaigns').delete().eq('id',id);
+  if(error){toast('Error deleting campaign','error');return;}
+  toast('"'+name+'" delete ho gaya');
+  renderCampaigns();
+}
+
+function openLeadsForCampaign(campId, campName){
+  const pc=document.getElementById("pageContent");
+  pc.innerHTML="<div class=\"loading\">Loading...</div>";
+  db.from("leads").select("*").eq("client_id",CID).eq("campaign_id",campId).then(function(res){
+    const leads=res.data||[];
+    let rows="";
+    for(let k=0;k<leads.length;k++){
+      const l=leads[k];
+      rows+="<tr onclick=\"openDrawer('"+l.id+"')\">";
+      rows+="<td><div class=\"lead-cell\"><div class=\"lead-av "+avCol(l.name)+"\">"+ini(l.name)+"</div><div><div class=\"lead-nm\">"+l.name+"</div><div class=\"lead-biz\">"+(l.business_name||"")+"</div></div></div></td>";
+      rows+="<td>"+(l.phone||"—")+"</td>";
+      rows+="<td>"+(l.city||"—")+"</td>";
+      rows+="<td>"+(l.deal_value?"Rs "+fmtAmt(l.deal_value):"—")+"</td>";
+      rows+="<td>"+stageBadge(l.stage)+"</td>";
+      rows+="</tr>";
+    }
+    const tbl=leads.length===0
+      ?"<div class=\"empty\"><p>Is campaign se koi lead nahi hai.</p></div>"
+      :"<div class=\"tbl-wrap\"><table class=\"leads-table\"><thead><tr><th>Name</th><th>Phone</th><th>City</th><th>Deal Value</th><th>Stage</th></tr></thead><tbody>"+rows+"</tbody></table></div>";
+    pc.innerHTML="<div style=\"display:flex;align-items:center;gap:12px;margin-bottom:18px\">"+
+      "<button class=\"btn-outline\" onclick=\"renderCampaigns()\" style=\"padding:6px 12px;font-size:12px\">Back</button>"+
+      "<div style=\"font-size:15px;font-weight:600;color:var(--g9)\">"+campName+" — Leads ("+leads.length+")</div>"+
+      "</div>"+tbl;
+    allLeads=leads;
+  });
+}
+
+
+// ============ LEAD IMPORT ============
+async function renderImport(){
+  setActions('');
+  const pc=document.getElementById('pageContent');
+  const {data:history}=await db.from('lead_imports').select('*').eq('client_id',CID).order('created_at',{ascending:false}).limit(10);
+  pc.innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Upload Excel / CSV</div>
+        <div style="border:2px dashed var(--g2);border-radius:var(--r);padding:30px;text-align:center;margin-bottom:14px;cursor:pointer" onclick="document.getElementById('importFile').click()" id="dropZone">
+          <div style="font-size:13px;font-weight:500;color:var(--g6);margin-bottom:4px">Click to upload file</div>
+          <div style="font-size:12px;color:var(--g4)">.xlsx, .xls, .csv supported</div>
+        </div>
+        <input type="file" id="importFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleImportFile(this)">
+        <div id="importPreview" style="display:none">
+          <div style="font-size:12px;font-weight:500;color:var(--g6);margin-bottom:8px">Column Mapping</div>
+          <div id="mappingFields"></div>
+          <div style="margin-top:12px">
+            <div class="ff"><label>Assign to Salesperson</label>
+              <select id="importAssignTo"><option value="">Unassigned</option></select>
+            </div>
+            <div class="ff"><label>Source</label>
+              <select id="importSource">
+                <option value="meta_ad">Meta Ad</option>
+                <option value="manual">Manual</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="referral">Referral</option>
+                <option value="google">Google</option>
+              </select>
+            </div>
+          </div>
+          <div id="importSummary" style="font-size:12px;color:var(--g5);margin-bottom:12px"></div>
+          <button class="btn-accent" style="width:100%" onclick="processImport()">Import Leads</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px">Format Guide</div>
+        <div style="font-size:12px;color:var(--g6);line-height:2">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+            <div style="font-weight:500">Required:</div><div></div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">Name</div><div style="color:var(--g4)">Full name</div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">Phone</div><div style="color:var(--g4)">Mobile number</div>
+            <div style="font-weight:500;margin-top:4px">Optional:</div><div></div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">Business</div><div style="color:var(--g4)">Company name</div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">City</div><div style="color:var(--g4)">City</div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">State</div><div style="color:var(--g4)">State</div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">Email</div><div style="color:var(--g4)">Email</div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">Type</div><div style="color:var(--g4)">fabricator/dealer</div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">Deal Value</div><div style="color:var(--g4)">Amount in Rs</div>
+            <div style="background:var(--g1);padding:2px 6px;border-radius:4px">Notes</div><div style="color:var(--g4)">Any notes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">Import History</div>
+      ${(history||[]).length===0?'<div style="font-size:13px;color:var(--g4)">Koi import nahi hua abhi tak</div>':
+      `<table class="leads-table" style="font-size:12px">
+        <thead><tr><th>Date</th><th>File</th><th>Total</th><th>Imported</th><th>Skipped</th><th>Status</th></tr></thead>
+        <tbody>${(history||[]).map(h=>`<tr>
+          <td>${fmtDate(h.created_at)}</td>
+          <td>${h.file_name||'—'}</td>
+          <td>${h.total_rows}</td>
+          <td style="color:var(--success);font-weight:500">${h.imported}</td>
+          <td style="color:var(--warning)">${h.skipped}</td>
+          <td><span style="font-size:10px;padding:2px 8px;border-radius:20px;background:var(--success-light);color:var(--success)">${h.status}</span></td>
+        </tr>`).join('')}</tbody>
+      </table>`}
+    </div>`;
+
+  // Load salespeople for assign dropdown
+  const {data:members}=await db.from('users').select('id,name').eq('client_id',CID).eq('role','sales').eq('is_active',true);
+  const sel=document.getElementById('importAssignTo');
+  if(sel)(members||[]).forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;sel.appendChild(o);});
+}
+
+let importData=[];
+let importHeaders=[];
+
+async function handleImportFile(input){
+  const file=input.files[0];
+  if(!file) return;
+  const name=file.name.toLowerCase();
+
+  if(name.endsWith('.csv')){
+    const text=await file.text();
+    parseCSV(text, file.name);
+  } else if(name.endsWith('.xlsx')||name.endsWith('.xls')){
+    // Use SheetJS via CDN
+    if(!window.XLSX){
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload=()=>readXLSX(file);
+      document.head.appendChild(s);
+    } else { readXLSX(file); }
+  }
+}
+
+function readXLSX(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const data=new Uint8Array(e.target.result);
+    const wb=XLSX.read(data,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    if(rows.length<2){toast('File mein data nahi hai','error');return;}
+    importHeaders=rows[0].map(h=>String(h).trim());
+    importData=rows.slice(1).filter(r=>r.some(c=>c!==''));
+    showMappingUI(file.name);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseCSV(text, fname){
+  const lines=text.split('\n').filter(l=>l.trim());
+  if(lines.length<2){toast('File mein data nahi hai','error');return;}
+  importHeaders=lines[0].split(',').map(h=>h.trim().replace(/"/g,''));
+  importData=lines.slice(1).map(l=>{
+    const vals=[];let cur='';let inQ=false;
+    for(const ch of l){if(ch==='"'){inQ=!inQ;}else if(ch===','&&!inQ){vals.push(cur.trim());cur='';}else{cur+=ch;}}
+    vals.push(cur.trim());
+    return vals.map(v=>v.replace(/"/g,''));
+  }).filter(r=>r.some(v=>v));
+  showMappingUI(fname);
+}
+
+function showMappingUI(fname){
+  const fields=['name','phone','business_name','email','city','state','lead_type','deal_value','notes'];
+  const labels={name:'Name *',phone:'Phone *',business_name:'Business Name',email:'Email',city:'City',state:'State',lead_type:'Lead Type',deal_value:'Deal Value',notes:'Notes'};
+
+  const guessCol=field=>{
+    const synonyms={name:['name','full name','naam','contact'],phone:['phone','mobile','number','mob','contact no'],business_name:['business','company','firm','biz'],email:['email','mail'],city:['city','shahar'],state:['state','rajya'],lead_type:['type','lead type'],deal_value:['value','amount','deal'],notes:['notes','remark','comment']};
+    const syns=synonyms[field]||[];
+    const idx=importHeaders.findIndex(h=>syns.some(s=>h.toLowerCase().includes(s)));
+    return idx>=0?idx:-1;
+  };
+
+  document.getElementById('mappingFields').innerHTML=fields.map(f=>`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;align-items:center">
+      <div style="font-size:12px;color:var(--g6)">${labels[f]}</div>
+      <select id="map_${f}" style="padding:6px 8px;border:1px solid var(--g2);border-radius:var(--r);font-size:12px;background:#fff;outline:none">
+        <option value="">— Skip —</option>
+        ${importHeaders.map((h,i)=>`<option value="${i}" ${guessCol(f)===i?'selected':''}>${h}</option>`).join('')}
+      </select>
+    </div>`).join('');
+
+  document.getElementById('importSummary').textContent=`${fname} — ${importData.length} rows detected`;
+  document.getElementById('importPreview').style.display='block';
+}
+
+async function processImport(){
+  const getCol=field=>{const s=document.getElementById('map_'+field);return s&&s.value!==''?parseInt(s.value):-1;};
+  const cols={name:getCol('name'),phone:getCol('phone'),biz:getCol('business_name'),email:getCol('email'),city:getCol('city'),state:getCol('state'),type:getCol('lead_type'),deal:getCol('deal_value'),notes:getCol('notes')};
+  if(cols.name<0&&cols.phone<0){toast('Name ya phone column zaroori hai','error');return;}
+
+  const assignTo=document.getElementById('importAssignTo').value||null;
+  const source=document.getElementById('importSource').value;
+
+  // Existing phones check (duplicate detection)
+  const {data:existing}=await db.from('leads').select('phone').eq('client_id',CID);
+  const existingPhones=new Set((existing||[]).map(l=>(l.phone||'').replace(/\D/g,'')));
+
+  let imported=0,skipped=0,errors=0;
+  const batchSize=50;
+  const toInsert=[];
+
+  for(const row of importData){
+    const phone=(cols.phone>=0?String(row[cols.phone]||''):'').replace(/\D/g,'');
+    const name=(cols.name>=0?String(row[cols.name]||''):'').trim();
+    if(!name&&!phone){skipped++;continue;}
+    if(phone&&existingPhones.has(phone)){skipped++;continue;}
+    toInsert.push({
+      client_id:CID,
+      name:name||'Unknown',
+      phone:phone||null,
+      business_name:cols.biz>=0?String(row[cols.biz]||'')||null:null,
+      email:cols.email>=0?String(row[cols.email]||'')||null:null,
+      city:cols.city>=0?String(row[cols.city]||'')||null:null,
+      state:cols.state>=0?String(row[cols.state]||'')||null:null,
+      lead_type:cols.type>=0?String(row[cols.type]||'').toLowerCase()||'fabricator':'fabricator',
+      deal_value:cols.deal>=0?Number(String(row[cols.deal]||'').replace(/[^0-9.]/g,''))||0:0,
+      notes:cols.notes>=0?String(row[cols.notes]||'')||null:null,
+      source,stage:'new',
+      assigned_to:assignTo||null
+    });
+    if(phone) existingPhones.add(phone);
+  }
+
+  // Batch insert
+  for(let i=0;i<toInsert.length;i+=batchSize){
+    const batch=toInsert.slice(i,i+batchSize);
+    const {error}=await db.from('leads').insert(batch);
+    if(error){errors+=batch.length;}else{imported+=batch.length;}
+  }
+
+  // Log import
+  await db.from('lead_imports').insert({
+    client_id:CID,imported_by:CU.id,
+    file_name:document.getElementById('importFile').files[0]?.name||'unknown',
+    total_rows:importData.length,imported,skipped,errors,status:'completed'
+  });
+
+  toast(`Import complete — ${imported} leads added, ${skipped} skipped`);
+  importData=[];importHeaders=[];
+  document.getElementById('importFile').value='';
+  renderImport();
+}
+
+// ============ REPORTS ============
+async function renderReports(){
+  setActions('<button class="btn-accent" onclick="printReport()">Print / PDF</button>');
+  const pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading report...</div>';
+
+  const now=new Date();
+  const monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().split('T')[0];
+  const monthEnd=new Date(now.getFullYear(),now.getMonth()+1,0).toISOString().split('T')[0];
+
+  const [{data:leads},{data:pays},{data:fups},{data:members},{data:camps}]=await Promise.all([
+    db.from('leads').select('*').eq('client_id',CID),
+    db.from('payments').select('*').eq('client_id',CID),
+    db.from('follow_ups').select('*').eq('client_id',CID),
+    db.from('users').select('*').eq('client_id',CID).eq('is_active',true),
+    db.from('campaigns').select('*').eq('client_id',CID)
+  ]);
+
+  const thisMonthLeads=(leads||[]).filter(l=>l.created_at?.split('T')[0]>=monthStart);
+  const allWon=(leads||[]).filter(l=>l.stage==='won');
+  const thisMonthWon=allWon.filter(l=>l.won_at?.split('T')[0]>=monthStart);
+  const totalRev=(pays||[]).reduce((s,p)=>s+Number(p.amount||0),0);
+  const monthRev=(pays||[]).filter(p=>p.payment_date>=monthStart).reduce((s,p)=>s+Number(p.amount||0),0);
+  const today=new Date().toISOString().split('T')[0];
+  const overdueFups=(fups||[]).filter(f=>f.status==='pending'&&f.due_date<today).length;
+
+  // Stage breakdown
+  const stages=['new','contacted','interested','sample_sent','negotiation','won','lost'];
+  const stageCounts=stages.map(s=>({s,count:(leads||[]).filter(l=>l.stage===s).length}));
+
+  // Member performance
+  const memberPerf=(members||[]).filter(m=>m.role==='sales').map(m=>{
+    const ml=(leads||[]).filter(l=>l.assigned_to===m.id);
+    const mw=ml.filter(l=>l.stage==='won').length;
+    const mr=(pays||[]).filter(p=>{
+      const lead=ml.find(l=>l.id===p.lead_id);
+      return !!lead;
+    }).reduce((s,p)=>s+Number(p.amount||0),0);
+    return {...m,total:ml.length,won:mw,revenue:mr,conv:ml.length>0?((mw/ml.length)*100).toFixed(0):0};
+  }).sort((a,b)=>b.won-a.won);
+
+  const mname=now.toLocaleString('default',{month:'long',year:'numeric'});
+
+  pc.innerHTML=`
+    <div id="reportContent">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid var(--g2)">
+        <div>
+          <div style="font-size:20px;font-weight:700;color:var(--g9)">Monthly Report — ${mname}</div>
+          <div style="font-size:13px;color:var(--g4)">Generated on ${fmtDate(new Date().toISOString())} · Admint CRM</div>
+        </div>
+        <div style="font-size:12px;color:var(--g5);text-align:right">${(await db.from('clients').select('business_name,name').eq('id',CID).single()).data?.business_name||'Client'}</div>
+      </div>
+
+      <div class="metrics-grid" style="margin-bottom:20px">
+        <div class="metric-card"><div class="metric-label">Total Leads</div><div class="metric-val">${(leads||[]).length}</div><div class="metric-sub up">+${thisMonthLeads.length} this month</div></div>
+        <div class="metric-card"><div class="metric-label">Won Deals</div><div class="metric-val">${allWon.length}</div><div class="metric-sub up">+${thisMonthWon.length} this month</div></div>
+        <div class="metric-card"><div class="metric-label">Total Revenue</div><div class="metric-val" style="font-size:18px">Rs ${fmtAmt(totalRev)}</div><div class="metric-sub up">Rs ${fmtAmt(monthRev)} this month</div></div>
+        <div class="metric-card"><div class="metric-label">Win Rate</div><div class="metric-val">${(leads||[]).length>0?((allWon.length/(leads||[]).length)*100).toFixed(1):0}%</div><div class="metric-sub ${overdueFups>0?'dn':'up'}">${overdueFups} overdue follow-ups</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px">Pipeline Breakdown</div>
+          ${stageCounts.map(({s,count})=>`
+            <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--g1)">
+              <div style="flex:1;font-size:13px;color:var(--g7);text-transform:capitalize">${s.replace('_',' ')}</div>
+              <div style="width:100px;height:6px;background:var(--g1);border-radius:3px;overflow:hidden">
+                <div style="height:100%;background:var(--accent);width:${(leads||[]).length>0?(count/(leads||[]).length*100).toFixed(0):0}%;border-radius:3px"></div>
+              </div>
+              <div style="font-size:13px;font-weight:600;color:var(--g8);min-width:24px;text-align:right">${count}</div>
+            </div>`).join('')}
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px">Source Breakdown</div>
+          ${['meta_ad','whatsapp','referral','walk_in','google','manual'].map(src=>{
+            const cnt=(leads||[]).filter(l=>l.source===src).length;
+            if(!cnt) return '';
+            return `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--g1)">
+              <div style="flex:1;font-size:13px;color:var(--g7)">${fmtSrc(src)}</div>
+              <div style="width:100px;height:6px;background:var(--g1);border-radius:3px;overflow:hidden">
+                <div style="height:100%;background:var(--success);width:${(leads||[]).length>0?(cnt/(leads||[]).length*100).toFixed(0):0}%;border-radius:3px"></div>
+              </div>
+              <div style="font-size:13px;font-weight:600;color:var(--g8);min-width:24px;text-align:right">${cnt}</div>
+            </div>`;}).join('')}
+        </div>
+      </div>
+
+      ${memberPerf.length>0?`
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title" style="margin-bottom:14px">Salesperson Performance</div>
+        <table class="leads-table">
+          <thead><tr><th>Name</th><th>Assigned</th><th>Won</th><th>Conversion</th><th>Revenue</th></tr></thead>
+          <tbody>${memberPerf.map((m,i)=>`<tr>
+            <td><div class="lead-cell"><div class="lead-av ${avCol(m.name)}">${ini(m.name)}</div><div><div class="lead-nm">${m.name}</div><div class="lead-biz">${i===0?'Top performer':''}</div></div></div></td>
+            <td>${m.total}</td>
+            <td style="color:var(--success);font-weight:500">${m.won}</td>
+            <td>${m.conv}%</td>
+            <td style="font-weight:500">Rs ${fmtAmt(m.revenue)}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`:''}
+
+      ${(camps||[]).length>0?`
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Campaign Performance</div>
+        <table class="leads-table">
+          <thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Spent</th><th>Leads</th><th>CPL</th></tr></thead>
+          <tbody>${(camps||[]).map(c=>`<tr>
+            <td style="font-weight:500">${c.name}</td>
+            <td style="text-transform:capitalize">${c.platform}</td>
+            <td>Rs ${fmtAmt(c.budget||0)}</td>
+            <td>Rs ${fmtAmt(c.amount_spent||0)}</td>
+            <td>${c.leads_count||0}</td>
+            <td style="font-weight:500;color:${c.leads_count>0&&(c.amount_spent/c.leads_count)<500?'var(--success)':'var(--danger)'}">Rs ${c.leads_count>0?fmtAmt((c.amount_spent/c.leads_count).toFixed(0)):'—'}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`:''}
+    </div>`;
+}
+
+function printReport(){
+  const content=document.getElementById('reportContent');
+  if(!content){toast('Report load karo pehle','error');return;}
+  const w=window.open('','_blank');
+  w.document.write(`<html><head><title>Admint CRM Report</title><style>
+    *{box-sizing:border-box;margin:0;padding:0}body{font-family:sans-serif;font-size:13px;color:#111;padding:20px}
+    table{width:100%;border-collapse:collapse;margin-bottom:16px}th,td{padding:8px 10px;border:1px solid #e5e7eb;text-align:left;font-size:12px}th{background:#f3f4f6;font-weight:600}
+    .metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+    .metric-card{border:1px solid #e5e7eb;border-radius:8px;padding:12px}
+    .metric-label{font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+    .metric-val{font-size:22px;font-weight:700}
+    .card{border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:14px}
+    .card-title{font-size:13px;font-weight:600;margin-bottom:10px}
+    @media print{body{padding:10px}}
+  </style></head><body>${content.innerHTML}</body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(),500);
+}
+
+// ============ CAMPAIGN MODAL HELPERS ============
+
+function setActions(html){document.getElementById('topActions').innerHTML=html;}
+
+function stageBadge(stage){
+  const m={new:['s-new','New'],contacted:['s-contacted','Contacted'],interested:['s-interested','Interested'],sample_sent:['s-sample','Sample Sent'],negotiation:['s-negotiation','Negotiation'],won:['s-won','Won'],lost:['s-lost','Lost']};
+  const [cls,lbl]=m[stage]||['s-new',stage];
+  return `<span class="stage-badge ${cls}">${lbl}</span>`;
+}
+
+function fmtSrc(s){const m={meta_ad:'Meta Ad',whatsapp:'WhatsApp',referral:'Referral',walk_in:'Walk-in',google:'Google',manual:'Manual'};return m[s]||s||'—';}
+function ini(name){if(!name)return '?';return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();}
+function avCol(name){return ['av-a','av-b','av-c','av-d','av-e'][(name||'').charCodeAt(0)%5];}
+function fmtAmt(n){return Number(n).toLocaleString('en-IN');}
+function fmtDate(d){return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+function toast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type;t.style.display='block';setTimeout(()=>t.style.display='none',3000);}
+
+// ============ V3: BULK ACTIONS ============
+async function bulkStage(){
+  if(!selIds.size){toast('Koi lead select nahi','error');return;}
+  openModal('mBulkStage');
+}
+async function applyBulkStage(){
+  var stage=document.getElementById('bNewStage').value;
+  var ids=Array.from(selIds);
+  var {error}=await db.from('leads').update({stage:stage,updated_at:new Date().toISOString()}).in('id',ids);
+  if(error){toast('Error: '+error.message,'error');return;}
+  toast(ids.length+' leads updated to '+stage);
+  closeModal('mBulkStage'); clearSel(); renderLeads();
+}
+async function bulkAssign(){
+  if(!selIds.size){toast('Koi lead select nahi','error');return;}
+  var {data:ms}=await db.from('users').select('id,name').eq('client_id',CID).eq('is_active',true).neq('role','super_admin');
+  document.getElementById('bAssignUser').innerHTML=(ms||[]).map(function(m){return '<option value="'+m.id+'">'+m.name+'</option>';}).join('');
+  openModal('mBulkAssign');
+}
+async function applyBulkAssign(){
+  var uid=document.getElementById('bAssignUser').value;
+  var ids=Array.from(selIds);
+  var {data:u}=await db.from('users').select('name').eq('id',uid).single();
+  var {error}=await db.from('leads').update({assigned_to:uid,updated_at:new Date().toISOString()}).in('id',ids);
+  if(error){toast('Error','error');return;}
+  toast(ids.length+' leads assigned to '+(u?.name||'member'));
+  closeModal('mBulkAssign'); clearSel(); renderLeads();
+}
+async function bulkDelete(){
+  if(!selIds.size){toast('Koi lead select nahi','error');return;}
+  if(!confirm(selIds.size+' leads permanently delete karna chahte ho?')) return;
+  var ids=Array.from(selIds);
+  await db.from('follow_ups').delete().in('lead_id',ids);
+  await db.from('timeline').delete().in('lead_id',ids);
+  var {error}=await db.from('leads').delete().in('id',ids);
+  if(error){toast('Error: '+error.message,'error');return;}
+  toast(ids.length+' leads deleted');
+  clearSel(); renderLeads();
+}
+
+// ============ V3: DUPLICATE DETECTION ============
+function checkDup(phone){
+  var clean=(phone||'').replace(/[^0-9]/g,'');
+  if(clean.length<10) return;
+  var dup=allLeads.find(function(l){return (l.phone||'').replace(/[^0-9]/g,'')===clean;});
+  var el=document.getElementById('dupAlert');
+  if(el) el.style.display=dup?'block':'none';
+}
+
+// ============ V3: WA TEMPLATES IN DRAWER ============
+function openWATemplates(phone,name,leadId){
+  var panel=document.getElementById('waTmplPanel');
+  if(!panel) return;
+  if(panel.style.display==='block'){panel.style.display='none';return;}
+  panel.style.display='block';
+  var ph=(phone||'').replace(/[^0-9]/g,'');
+  var tmpls=[
+    {label:'Greeting',msg:'Namaste '+name+' ji! Main Admint Studio se hoon. Aapke uPVC profile requirement ke baare mein baat karna chahta tha. Kya aap available hain?'},
+    {label:'Follow-up',msg:'Namaste '+name+' ji! Kya aapne hamare uPVC profiles ke baare mein kuch socha? Koi sawaal ho toh zaroor batayein.'},
+    {label:'Sample Bheja',msg:'Namaste '+name+' ji! Aapka sample dispatch ho chuka hai. Koi bhi feedback ho toh zaroor batayein.'},
+    {label:'Quotation',msg:'Namaste '+name+' ji! Maine aapke liye quotation taiyaar kar diya hai. Kab baat karna theek rahega?'}
+  ];
+  var html='<div class="wa-tmpl-title">Quick Templates:</div>';
+  panel.innerHTML=html;
+  tmpls.forEach(function(t){
+    var msg=t.msg;
+    var btn=document.createElement('button');
+    btn.className='wa-tmpl-btn';
+    btn.textContent=t.label;
+    btn.onclick=function(){window.open('https://wa.me/91'+ph+'?text='+encodeURIComponent(msg),'_blank');};
+    panel.appendChild(btn);
+  });
+}
+function sendNotif(title,body){
+  if('Notification' in window && Notification.permission==='granted'){
+    new Notification(title,{body:body});
+  }
+}
+
+
+// ============ V3: SHARE LEAD ============
+async function openShareModal(leadId){
+  document.getElementById('shareLeadId').value=leadId;
+  var {data:ms}=await db.from('users').select('id,name').eq('client_id',CID).eq('role','sales').eq('is_active',true);
+  document.getElementById('shareWithUser').innerHTML=(ms||[]).map(function(m){return '<option value="'+m.id+'">'+m.name+'</option>';}).join('');
+  openModal('mShareLead');
+}
+async function doShareLead(){
+  var lid=document.getElementById('shareLeadId').value;
+  var uid=document.getElementById('shareWithUser').value;
+  if(!uid){toast('Member select karo','error');return;}
+  var {data:u}=await db.from('users').select('name').eq('id',uid).single();
+  var {error}=await db.from('leads').update({shared_with:uid,shared_by:CU.id,shared_at:new Date().toISOString()}).eq('id',lid);
+  if(error){toast('Error','error');return;}
+  await db.from('timeline').insert({lead_id:lid,client_id:CID,user_name:CU.name,action_type:'lead_shared',description:'Lead shared with '+(u&&u.name?u.name:'member')});
+  toast('Lead shared with '+(u&&u.name?u.name:'member'));
+  closeModal('mShareLead'); closeDrawer(); openDrawer(lid);
+}
+
+// ============ V3: CUSTOM FIELDS ============
+async function renderCFs(){
+  var isA=CU.role==='admin'||CU.is_super_admin;
+  setActions(isA?'<button class="btn-accent" onclick="openCFManager()">Manage Fields</button>':'');
+  var pc=document.getElementById('pageContent');
+  pc.innerHTML='<div class="loading">Loading...</div>';
+  var {data:cfs}=await db.from('custom_fields').select('*').eq('client_id',CID).order('sort_order');
+  if(!cfs||!cfs.length){
+    pc.innerHTML='<div class="card"><div class="card-head"><span class="card-title">Custom Fields</span></div><div class="empty"><p>No custom fields yet.'+(isA?' Click Manage Fields.':'')+'</p></div></div>';
+    return;
+  }
+  var rows='';
+  cfs.forEach(function(cf){
+    var delBtn=isA?('<button class="btn-outline" style="color:#dc2626;border-color:#dc2626;font-size:12px;padding:4px 10px" data-cfid="'+cf.id+'" data-cflabel="'+cf.field_label+'" onclick="delCFById(this)">Delete</button>'):''; 
+  });
+  pc.innerHTML='<div class="card"><div class="card-head"><span class="card-title">Custom Fields ('+cfs.length+')</span></div>'+rows+'</div>';
+}
+async function openCFManager(){
+  openModal('mCfMgr');
+  await loadCFMgr();
+}
+async function loadCFMgr(){
+  var {data:cfs}=await db.from('custom_fields').select('*').eq('client_id',CID).order('sort_order');
+  var el=document.getElementById('cfMgrList');
+  if(!el) return;
+  if(!cfs||!cfs.length){el.innerHTML='<div style="font-size:13px;color:var(--g4)">No fields yet.</div>';return;}
+  var html='';
+  cfs.forEach(function(cf){
+    html+='<div class="cf-field-row"><div><div style="font-size:13px;font-weight:500">'+cf.field_label+'</div><div style="font-size:11px;color:var(--g4)">'+cf.field_type+'</div></div>';
+    html+='<button data-cfid="'+cf.id+'" data-cflabel="'+cf.field_label+'" onclick="delCFById(this)" style="font-size:11px;padding:3px 10px;border:1px solid #dc2626;border-radius:6px;color:#dc2626;cursor:pointer;background:#fff">Delete</button></div>';
+  });
+  el.innerHTML=html;
+}
+function toggleCFOpts(){
+  var el=document.getElementById('cfOptsWrap');
+  if(el) el.style.display=document.getElementById('cfNewType').value==='select'?'block':'none';
+}
+async function saveCF(){
+  var label=document.getElementById('cfNewLabel').value.trim();
+  if(!label){toast('Label zaroori hai','error');return;}
+  var type=document.getElementById('cfNewType').value;
+  var rawOpts=document.getElementById('cfNewOpts').value;
+  var opts=type==='select'?JSON.stringify(rawOpts.split(',').map(function(s){return s.trim();}).filter(Boolean)):'[]';
+  var {data:ex}=await db.from('custom_fields').select('id').eq('client_id',CID);
+  var {error}=await db.from('custom_fields').insert({client_id:CID,field_name:label.toLowerCase().replace(/\s+/g,'_'),field_label:label,field_type:type,field_options:opts,sort_order:(ex||[]).length+1});
+  if(error){toast('Error: '+error.message,'error');return;}
+  toast('Field added');
+  document.getElementById('cfNewLabel').value='';
+  document.getElementById('cfNewOpts').value='';
+  await loadCFMgr();
+}
+
+function delCFById(btn){
+  var id=btn.getAttribute('data-cfid');
+  var label=btn.getAttribute('data-cflabel');
+  delCF(id,label);
+}
+async function delCF(id,label){
+  if(!confirm(label+' delete karna chahte ho?')) return;
+  await db.from('custom_field_values').delete().eq('field_id',id);
+  await db.from('custom_fields').delete().eq('id',id);
+  toast(label+' deleted');
+  await loadCFMgr();
+  renderCFs();
+}
+
+// ============ V3: NOTIFICATIONS ============
+function setupNotifications(){
+  if(!('Notification' in window)) return;
+  if(Notification.permission==='default') Notification.requestPermission();
+}
+
+
+
+async function ensureLeadDocsTable(){
+  try{ await db.from('lead_documents').select('id').limit(1); }
+  catch(e){ console.warn('lead_documents table missing:', e.message); }
+}
+
+// ============================================================
+// DOCUMENTS FEATURE — REWRITTEN v2
+// ============================================================
+
+var _currentLeadId = null;
+var _allDocs = [];
+var _docFilter = 'all';
+
+async function loadDocsForLead(leadId){
+  _currentLeadId = leadId;
+  _docFilter = 'all';
+  document.querySelectorAll('.doc-tag').forEach(function(t){ t.classList.remove('active'); });
+  var first = document.querySelector('.doc-tag');
+  if(first) first.classList.add('active');
+  var fi = document.getElementById('docFileInput');
+  if(fi) fi.setAttribute('data-leadid', leadId);
+  await fetchAndRenderDocs(leadId);
+  setTimeout(function(){ setupDocDragDrop(leadId); }, 100);
+}
+
+async function fetchAndRenderDocs(leadId){
+  var el = document.getElementById('docsList');
+  if(!el) return;
+  el.innerHTML = '<div style="font-size:12px;color:var(--g4);padding:6px 0">Loading...</div>';
+  try{
+    var resp = await db.from('lead_documents').select('*').eq('lead_id', leadId).order('created_at', {ascending:false});
+    if(resp.error) throw resp.error;
+    _allDocs = resp.data || [];
+    renderDocsList(_allDocs, _docFilter);
+  }catch(e){
+    el.innerHTML = '<div style="font-size:12px;color:var(--err);padding:8px 0">⚠️ Error: '+e.message+'<br><small>Check: lead_documents table exist karti hai Supabase mein?</small></div>';
+    console.error('Docs fetch error:', e);
+  }
+}
+
+function renderDocsList(docs, filter){
+  _docIdxMap = {};
+  var el = document.getElementById('docsList');
+  if(!el) return;
+  var filtered = (filter && filter !== 'all') ? docs.filter(function(d){ return d.category === filter; }) : docs;
+  var cnt = document.getElementById('docCount');
+  if(cnt) cnt.textContent = '(' + docs.length + ')';
+  if(!filtered.length){
+    el.innerHTML = '<div style="font-size:13px;color:var(--g4);padding:12px 0;text-align:center">' + (filter !== 'all' ? 'Is category mein koi document nahi' : 'Koi document nahi — upar + Upload karo') + '</div>';
+    return;
+  }
+  var html = '';
+  filtered.forEach(function(doc){
+    var icon = getDocIcon(doc.file_name);
+    var size = formatFileSize(doc.file_size);
+    var date = new Date(doc.created_at).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+    var catLabel = doc.category ? doc.category.replace(/_/g,' ') : 'other';
+    var isBase64 = doc.file_path && doc.file_path.startsWith('base64:');
+    html += '<div class="doc-item" id="doc-'+doc.id+'">';
+    html += '<div class="doc-icon '+icon.cls+'">'+icon.emoji+'</div>';
+    html += '<div style="flex:1;min-width:0">';
+    html += '<div class="doc-name">'+escHtml(doc.file_name)+'<span style="background:var(--acl);color:var(--acd);padding:1px 6px;border-radius:10px;font-size:10px;font-weight:500;margin-left:6px">'+catLabel+'</span></div>';
+    html += '<div class="doc-meta">'+size+' &bull; '+date+' &bull; '+escHtml(doc.uploaded_by_name||'')+(isBase64?' &bull; <span style="color:var(--warn)">DB stored</span>':'')+'</div>';
+    html += '</div>';
+    html += '<div class="doc-actions">';
+    var di = Object.keys(_docIdxMap).length;
+    _docIdxMap[di] = doc;
+    if(doc.file_url){
+      html += '<button class="doc-btn" onclick="viewDocByIdx('+di+')">View</button>';
+      html += '<button class="doc-btn" onclick="downloadDocByIdx('+di+')">Download</button>';
+    }
+    html += '<button class="doc-btn del" onclick="deleteDocByIdx('+di+')" style="color:#dc2626;border-color:#dc2626">Delete</button>';
+    html += '</div></div>';
+  });
+  el.innerHTML = html;
+}
+
+function escHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escJs(s){ return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+function getDocIcon(filename){
+  var ext = (filename||'').split('.').pop().toLowerCase();
+  if(['jpg','jpeg','png','gif','webp'].indexOf(ext)>=0) return {cls:'doc-icon-img', emoji:'🖼️'};
+  if(ext==='pdf') return {cls:'doc-icon-pdf', emoji:'📄'};
+  if(['xls','xlsx','csv'].indexOf(ext)>=0) return {cls:'doc-icon-xls', emoji:'📊'};
+  if(['doc','docx'].indexOf(ext)>=0) return {cls:'doc-icon-doc', emoji:'📝'};
+  return {cls:'doc-icon-other', emoji:'📎'};
+}
+
+function formatFileSize(bytes){
+  if(!bytes) return '--';
+  if(bytes < 1024) return bytes+'B';
+  if(bytes < 1048576) return (bytes/1024).toFixed(1)+'KB';
+  return (bytes/1048576).toFixed(1)+'MB';
+}
+
+function filterDocs(tag, filter){
+  document.querySelectorAll('.doc-tag').forEach(function(t){ t.classList.remove('active'); });
+  tag.classList.add('active');
+  _docFilter = filter;
+  renderDocsList(_allDocs, filter);
+}
+
+// Main upload handler
+async function handleDocUpload(event){
+  var files = event.target.files;
+  console.log('[DOC] Upload triggered, files:', files ? files.length : 0);
+  if(!files || !files.length){ console.log('[DOC] No files'); return; }
+  var leadId = event.target.getAttribute('data-leadid') || _currentLeadId;
+  console.log('[DOC] leadId:', leadId, 'CID:', CID);
+  if(!leadId){ showDocError('Lead ID nahi mila. Drawer band karke dobara kholo.'); return; }
+
+  var cat = await askDocCategory();
+  console.log('[DOC] Category:', cat);
+  if(cat === null){ event.target.value=''; return; }
+
+  var el=document.getElementById('docsList');if(el)el.innerHTML='<div style="font-size:12px;color:var(--g5);padding:6px 0">Uploading...</div>';
+  var done = 0;
+  var errors = [];
+
+  for(var i=0; i<files.length; i++){
+    var file = files[i];
+    console.log('[DOC] File:', file.name, 'size:', file.size);
+    try{
+      await uploadDoc(file, leadId, cat);
+      done++;
+    }catch(e){
+      errors.push(e.message);
+      console.error('[DOC] FAILED:', e.message, e);
+      showDocError(e.message);
+    }
+  }
+
+  event.target.value = '';
+  if(done > 0) toast(done+' file'+(done>1?'s':'')+' uploaded');
+  console.log('[DOC] Result - done:', done, 'errors:', errors);
+  await fetchAndRenderDocs(leadId);
+}
+
+
+async function uploadDoc(file, leadId, category){
+  console.log('[DOC] Uploading:', file.name, formatFileSize(file.size));
+  var safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  var filePath = 'leads/'+leadId+'/'+Date.now()+'_'+safeName;
+  var fileUrl = '';
+  var finalPath = filePath;
+  var savedToStorage = false;
+
+  // Try Supabase Storage (no size limit)
+  try{
+    var upRes = await db.storage.from('lead-docs').upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: false
+    });
+    if(!upRes.error){
+      var urlRes = db.storage.from('lead-docs').getPublicUrl(filePath);
+      fileUrl = urlRes.data ? urlRes.data.publicUrl : '';
+      finalPath = filePath;
+      savedToStorage = true;
+      console.log('[DOC] Storage upload OK:', fileUrl);
+    } else {
+      console.warn('[DOC] Storage error:', upRes.error.message);
+    }
+  } catch(storageErr){
+    console.warn('[DOC] Storage exception:', storageErr.message);
+  }
+
+  // Fallback: base64 in DB (only for files under 4MB)
+  if(!savedToStorage){
+    if(file.size > 4 * 1024 * 1024){
+      throw new Error('"'+file.name+'" ('+formatFileSize(file.size)+') upload failed. Storage bucket setup karo: Supabase Storage mein lead-docs bucket banao (Public ON)');
+    }
+    console.log('[DOC] Falling back to base64...');
+    fileUrl = await fileToBase64URL(file);
+    finalPath = 'base64:'+Date.now()+'_'+safeName;
+  }
+
+  // Save record to DB
+  var insRes = await db.from('lead_documents').insert({
+    lead_id: leadId,
+    client_id: CID,
+    file_name: file.name,
+    file_path: finalPath,
+    file_url: fileUrl,
+    file_type: file.type || 'application/octet-stream',
+    file_size: file.size,
+    category: category || 'other',
+    uploaded_by: CU.id,
+    uploaded_by_name: CU.name
+  });
+
+  if(insRes.error){
+    if(insRes.error.message && insRes.error.message.indexOf('does not exist') >= 0){
+      throw new Error('lead_documents table nahi bani! SQL run karo.');
+    }
+    if(insRes.error.message && insRes.error.message.indexOf('security policy') >= 0){
+      throw new Error('RLS block! SQL Editor mein run karo: ALTER TABLE lead_documents DISABLE ROW LEVEL SECURITY;');
+    }
+    throw new Error('DB Error: ' + insRes.error.message);
+  }
+
+  // Timeline
+  try{
+    await db.from('timeline').insert({
+      lead_id: leadId,
+      client_id: CID,
+      user_name: CU.name,
+      action_type: 'document_uploaded',
+      description: 'Document uploaded: '+file.name+' ('+category.replace(/_/g,' ')+')'+(savedToStorage?' [Storage]':' [DB]')
+    });
+  } catch(e){ console.warn('[DOC] Timeline:', e); }
+}
+
+
+function fileToBase64URL(file){
+  return new Promise(function(resolve, reject){
+    var reader = new FileReader();
+    reader.onload = function(e){ resolve(e.target.result); };
+    reader.onerror = function(){ reject(new Error('File read failed')); };
+    reader.readAsDataURL(file);
+  });
+}
+
+function askDocCategory(){
+  return new Promise(function(resolve){
+    var overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:14px;padding:22px;width:340px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,.2)';
+
+    var title = document.createElement('div');
+    title.style.cssText = 'font-size:15px;font-weight:600;color:#111;margin-bottom:14px';
+    title.textContent = 'Document Category';
+    box.appendChild(title);
+
+    var grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px';
+    box.appendChild(grid);
+
+    var cats = [
+      {v:'visiting_card', l:'Visiting Card', e:'ID'},
+      {v:'quotation', l:'Quotation', e:'Q'},
+      {v:'gst', l:'GST Certificate', e:'G'},
+      {v:'agreement', l:'Agreement', e:'A'},
+      {v:'photo', l:'Photo', e:'P'},
+      {v:'other', l:'Other', e:'...'}
+    ];
+    var chosen = null;
+    var catBtns = [];
+
+    cats.forEach(function(c){
+      var btn = document.createElement('button');
+      btn.setAttribute('data-val', c.v);
+      btn.style.cssText = 'padding:10px 8px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:13px;cursor:pointer;background:#fff;text-align:center;line-height:1.4';
+      btn.innerHTML = '<strong style="font-size:15px;display:block">'+c.e+'</strong><span style="font-size:11px;color:#4b5563">'+c.l+'</span>';
+      btn.onclick = function(){
+        catBtns.forEach(function(b){ b.style.borderColor='#e5e7eb'; b.style.background='#fff'; });
+        btn.style.borderColor='#4f46e5'; btn.style.background='#ede9fe';
+        chosen = c.v;
+      };
+      grid.appendChild(btn);
+      catBtns.push(btn);
+    });
+
+    var btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;gap:8px';
+
+    var cancelBtn = document.createElement('button');
+    cancelBtn.style.cssText = 'flex:1;padding:9px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;background:#fff;font-size:13px;color:#6b7280';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.onclick = function(){ document.body.removeChild(overlay); resolve(null); };
+    btnRow.appendChild(cancelBtn);
+
+    var okBtn = document.createElement('button');
+    okBtn.style.cssText = 'flex:1;padding:9px;border:none;border-radius:8px;cursor:pointer;background:#4f46e5;color:#fff;font-size:13px;font-weight:500';
+    okBtn.textContent = 'Select';
+    okBtn.onclick = function(){
+      if(!chosen) chosen = cats[0].v;
+      document.body.removeChild(overlay);
+      resolve(chosen);
+    };
+    btnRow.appendChild(okBtn);
+    box.appendChild(btnRow);
+
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+  });
+}
+
+var _docIdxMap = {};
+
+function viewDocByIdx(idx){
+  var doc = _docIdxMap[idx];
+  if(!doc || !doc.file_url) return;
+  if(doc.file_type && doc.file_type.startsWith('image/')){
+    var w = window.open('','_blank');
+    if(w) w.document.write('<html><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="'+doc.file_url+'" style="max-width:100%;max-height:100vh"></body></html>');
+  } else {
+    var a = document.createElement('a');
+    a.href = doc.file_url;
+    a.target = '_blank';
+    a.click();
+  }
+}
+
+function downloadDocByIdx(idx){
+  var doc = _docIdxMap[idx];
+  if(!doc || !doc.file_url) return;
+  var a = document.createElement('a');
+  a.href = doc.file_url;
+  a.download = doc.file_name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function deleteDocByIdx(idx, leadId){
+  var doc = _docIdxMap[idx];
+  if(!doc) return;
+  deleteDoc(doc.id, doc.file_path||'', leadId||_currentLeadId);
+}
+
+
+async function deleteDoc(docId, filePath, leadId){
+  if(!confirm('Document permanently delete karna chahte ho?')) return;
+  try{
+    if(filePath && !filePath.startsWith('base64:')){
+      await db.storage.from('lead-docs').remove([filePath]);
+    }
+    var {error} = await db.from('lead_documents').delete().eq('id', docId);
+    if(error) throw error;
+    toast('Document deleted');
+    var el = document.getElementById('doc-'+docId);
+    if(el) el.remove();
+    _allDocs = _allDocs.filter(function(d){ return d.id !== docId; });
+    var cnt = document.getElementById('docCount');
+    if(cnt) cnt.textContent = '('+_allDocs.length+')';
+    if(!_allDocs.length) await fetchAndRenderDocs(leadId||_currentLeadId);
+  }catch(e){
+    toast('Delete error: '+e.message, 'error');
+    console.error('Delete error:', e);
+  }
+}
+
+function setupDocDragDrop(leadId){
+  var area = document.getElementById('docsSection');
+  if(!area || area._ddSetup) return;
+  area._ddSetup = true;
+  area.addEventListener('dragover', function(e){ e.preventDefault(); area.style.background='var(--acl,#ede9fe)'; });
+  area.addEventListener('dragleave', function(){ area.style.background=''; });
+  area.addEventListener('drop', function(e){
+    e.preventDefault(); area.style.background='';
+    var files = e.dataTransfer.files;
+    if(!files.length) return;
+    var fi = document.getElementById('docFileInput');
+    if(fi){
+      Object.defineProperty(fi, 'files', {value:files, configurable:true});
+      fi.setAttribute('data-leadid', leadId);
+      handleDocUpload({target:fi});
+    }
+  });
+}
+
+function showUploadStatus(msg){
+  var el=document.getElementById('docsList');
+  if(el) el.innerHTML='<div style="font-size:12px;color:var(--g5);padding:6px 0">'+msg+'</div>';
+}
+function showDocError(msg){
+  var el=document.getElementById('docsList');
+  if(!el) return;
+  el.innerHTML='<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:10px 12px;font-size:12px;color:#dc2626;white-space:pre-wrap;margin-bottom:8px">'+msg+'</div>'+el.innerHTML;
+}
+</script>
+</body>
+</html>
